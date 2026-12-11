@@ -477,7 +477,13 @@ function hv_review_task(string $id, string $decision, string $note, string $acto
     }
     if ($decision === 'return') {
         if ($note === '') throw new RuntimeException('Ghi chú cần sửa gì trước khi trả lại');
-        $r = hv_update_task($id, ['status'=>'dang_lam', 'desc'=>'[Tuấn trả lại ' . date('d/m') . ': ' . $note . "]\n" . $t['desc']], $actor);
+        // Trả lại -> 'moi' (agent/Thợ GPU chỉ nhận việc Mới; trước đây để 'dang_lam' nên việc trả lại nằm im).
+        // Việc từng giao ngay thì xếp lại vào hàng chờ của đúng agent đó.
+        $r = hv_update_task($id, ['status'=>'moi', 'desc'=>'[Tuấn trả lại ' . date('d/m') . ': ' . $note . "]\n" . $t['desc']], $actor);
+        if (($t['gapWho'] ?? '') !== '') {
+            hv_db()->prepare("UPDATE tasks SET gap_at = ? WHERE id = ?")->execute([hv_now(), $id]);
+            $r = hv_get_task($id);
+        }
         hv_log($actor, 'return', $id, $note); return $r;
     }
     throw new RuntimeException('decision phải là approve hoặc return');

@@ -195,7 +195,7 @@ button.link{border:0;background:none;color:var(--accent);padding:2px 0;font-weig
   </section>
 
   <section id="sec-review" hidden>
-    <p class="hint" style="margin:0 0 10px">Kết quả agent đã nộp. <b>Duyệt</b> chuyển việc sang Xong; <b>Trả lại</b> chuyển về Đang làm và chèn ghi chú của thầy lên đầu mô tả. Mỗi việc có link riêng (nút 🔗) để mở thẳng từ báo cáo hay tin nhắn.</p>
+    <p class="hint" style="margin:0 0 10px">Kết quả agent đã nộp. <b>Duyệt</b> chuyển việc sang Xong; <b>Trả lại</b> chuyển việc về Mới (agent nhận lại ngay, việc từng ⚡ giao ngay thì vào lại hàng chờ) và chèn ghi chú của thầy lên đầu mô tả. Mỗi việc có link riêng (nút 🔗) để mở thẳng từ báo cáo hay tin nhắn.</p>
     <div class="rlist" id="rlist"></div>
     <div class="rdone" id="rdone" hidden></div>
   </section>
