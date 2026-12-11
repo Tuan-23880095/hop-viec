@@ -68,6 +68,17 @@ section[hidden]{display:none!important}
 .chip{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;background:var(--panel-2);color:var(--fg)}
 .chip.who{color:var(--who);border:1px solid var(--who)}
 .chip.p3{color:var(--bad)}
+.gap{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:2px}
+.gap button{padding:1px 7px;font-size:11px;border-radius:999px;line-height:1.6}
+.gap button.g{color:var(--who);border-color:var(--who)}
+.gap button.g:hover{background:var(--who);color:var(--panel)}
+.gap .q{font-size:11px;font-weight:600;color:var(--warn)}
+.gap .q.run{color:var(--good)}
+.agbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:-4px 0 14px}
+.ag{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--who);border-radius:var(--r);padding:8px 10px;display:grid;gap:2px;font-size:12px;min-width:0}
+.ag .h{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.ag .st{font-weight:600}
+.ag .tt{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip.late{background:var(--bad);color:#fff}
 .drawer{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:grid;gap:10px;align-self:start;position:sticky;top:env(safe-area-inset-top,0px)}
 .drawer .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -157,6 +168,7 @@ button.link{border:0;background:none;color:var(--accent);padding:2px 0;font-weig
   <div class="actions"><button id="set-close">Đóng</button><button id="set-test">Kiểm tra key</button><button class="primary" id="set-save">Lưu cài đặt</button></div>
 </div>
 <div class="strip" id="strip"></div>
+<div class="agbar" id="agbar" aria-live="polite"></div>
 
 <main id="main">
   <section id="sec-tasks">
@@ -244,6 +256,9 @@ const GROUPS = {"nghien-cuu":"Nghiên cứu & công bố","giang-day":"Giảng d
 const STATUS = {moi:"Mới",dang_lam:"Đang làm",cho_duyet:"Chờ duyệt",chan:"Bị chặn",xong:"Xong"};
 const DEFAULT_BUDGETS = {claude_tokens:2000000,opus_tokens:300000,gemini_tokens:5000000,agy_credits:1000,nlm_queries:1200,spark_tasks:300,local_calls:30000};
 
+let agents=[], hangDoi={};
+const GAP=[["ba-sau","Ba Sáu"],["claude","Claude"],["antigravity","Anti"]];
+const AGST={ranh:["Rảnh","var(--good)"],dang_lam:["Đang làm","var(--accent)"],het_han_muc:["Hết hạn mức","var(--warn)"],chua_dang_nhap:["Chưa đăng nhập","var(--warn)"],tam_dung:["Tạm dừng","var(--warn)"],loi:["Lỗi","var(--bad)"],mat_ket_noi:["Mất kết nối máy nhà","var(--bad)"],chua_ket_noi:["Chưa chạy trạm giao ngay","var(--muted)"]};
 let db=null, tasks=[], projects=[], usage=[], budgets=DEFAULT_BUDGETS, sel=null, tab="tasks", canWrite=true;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -304,7 +319,40 @@ function card(t){
   return `<div class="card who-${esc(t.who)} ${sel===t.id?"sel":""}" data-id="${t.id}" tabindex="0">
     <div class="t">${esc(t.title)}</div>
     <div class="m"><span class="chip who">${esc((WHO[t.who]||{}).n||t.who)}</span>${t.priority==3?'<span class="chip p3">Cao</span>':""}${t.due?`<span class="chip ${late?"late":""} num">${esc(t.due)}</span>`:""}${p?`<span>${esc(p.name)}</span>`:""}</div>
+    ${gapRow(t)}
   </div>`;
+}
+
+function gapInfo(t){
+  if(!t.gapAt||!(t.status==="moi"||t.status==="dang_lam"))return null;
+  const q=(hangDoi[t.gapWho]||[]).find(x=>x.id===t.id);
+  return {who:t.gapWho,run:t.status==="dang_lam",pos:q?q.viTri:0};
+}
+function gapRow(t){
+  if(!canWrite||t.status==="xong")return"";
+  const g=gapInfo(t), ten=w=>(GAP.find(x=>x[0]===w)||[w,w])[1];
+  if(g&&g.run)return `<div class="gap"><span class="q run">⚡ ${esc(ten(g.who))} đang làm</span></div>`;
+  if(g)return `<div class="gap"><span class="q">⚡ Hàng chờ ${g.pos?"#"+g.pos+" ":""}của ${esc(ten(g.who))}</span><button data-gap-huy="${t.id}" title="Rút khỏi hàng chờ giao ngay">Huỷ</button></div>`;
+  return `<div class="gap">${GAP.map(([w,n])=>`<button class="g who-${w}" data-gap="${w}" data-id="${t.id}" title="Giao ngay cho ${n}: làm liền nếu rảnh, bận thì xếp hàng">⚡ ${n}</button>`).join("")}</div>`;
+}
+function renderAgents(){
+  const el=$("#agbar"); if(!el)return;
+  if(!agents.length){el.innerHTML="";return;}
+  el.innerHTML=agents.map(a=>{
+    const [nhan,mau]=AGST[a.state]||[a.state,"var(--muted)"], ten=(GAP.find(x=>x[0]===a.who)||[a.who,a.who])[1];
+    let phu=a.state==="dang_lam"&&a.taskTitle?a.taskTitle:(a.note||"");
+    if(a.until)phu+=(phu?" · ":"")+"đến "+fmtWhen(a.until);
+    return `<div class="ag who-${esc(a.who)}"><div class="h"><span>${esc(ten)}</span><span class="st" style="color:${mau}">${esc(nhan)}</span></div>
+      <div class="tt" title="${esc(phu)}">${esc(phu)||"&nbsp;"}</div><div class="tt">${a.cho?`⚡ ${a.cho} việc đang chờ`:"Hàng chờ trống"}</div></div>`;
+  }).join("");
+}
+async function loadAgents(){
+  try{const r=await api("agents");agents=r.agents||[];hangDoi=r.hang_doi||{};renderAgents();}catch(e){}
+}
+async function giaoNgay(id,who){
+  try{const r=await api("giao_ngay","POST",{id,who});const q=(r.hang_doi||[]).filter(x=>x.status==="moi");
+    const ag=agents.find(a=>a.who===who);toast(ag&&ag.state==="ranh"&&q.length<=1?"Đã giao — agent sẽ nhận trong vài giây":"Đã xếp hàng chờ #"+((q.find(x=>x.id===id)||{}).viTri||q.length));
+    await refresh();}catch(e){toast("Không giao được: "+e.message)}
 }
 
 function renderDrawer(){
@@ -463,7 +511,8 @@ async function write(ref,data,msg){ // ref = {action, method, qs}
 }
 async function refresh(){
   try{
-    const [t,p,u,b]=await Promise.all([api("tasks","GET",null,{includeDone:"1"}),api("projects"),api("usage","GET",null,{days:40}),api("budgets")]);
+    const [t,p,u,b,ag]=await Promise.all([api("tasks","GET",null,{includeDone:"1"}),api("projects"),api("usage","GET",null,{days:40}),api("budgets"),api("agents").catch(()=>({}))]);
+    agents=ag.agents||[];hangDoi=ag.hang_doi||{};
     tasks=t;projects=p;usage=u.days.map(d=>({id:d.day,...d}));budgets={...DEFAULT_BUDGETS,...b};
     projectOptions();renderAll();$("#conn").textContent="Cập nhật "+new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"});$("#conn").classList.remove("off");
   }catch(e){$("#conn").textContent=e.message;$("#conn").classList.add("off");}
@@ -471,7 +520,7 @@ async function refresh(){
 function showLogin(){$("#login").hidden=false;$("#app").hidden=true;}
 function setRO(){document.querySelectorAll("button.primary,#d-del").forEach(b=>b.disabled=true);$("#conn").textContent="Chỉ xem (không có quyền ghi)";$("#conn").classList.add("off")}
 
-function renderAll(){renderStrip();if(tab==="tasks"){renderBoard();renderDrawer()}else{$("#drawer").hidden=true;$("#main").classList.remove("with-drawer")}if(tab==="review")renderReview();if(tab==="projects")renderProjects();if(tab==="usage")renderUsage();}
+function renderAll(){renderStrip();renderAgents();if(tab==="tasks"){renderBoard();renderDrawer()}else{$("#drawer").hidden=true;$("#main").classList.remove("with-drawer")}if(tab==="review")renderReview();if(tab==="projects")renderProjects();if(tab==="usage")renderUsage();}
 
 function wire(){
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{selectTab(b.dataset.tab);history.replaceState(null,"",location.pathname+(b.dataset.tab==="review"?"#duyet":""))});
@@ -491,7 +540,11 @@ function wire(){
     if(a==="copy"){const u=permalink(id);try{await navigator.clipboard.writeText(u);toast("Đã chép link việc này")}catch{prompt("Chép link:",u)}return;}
   });
   ["#f-who","#f-group","#f-project","#f-done"].forEach(s=>$(s).onchange=renderBoard);
-  $("#board").addEventListener("click",e=>{const c=e.target.closest(".card");if(!c)return;sel=c.dataset.id;renderBoard();renderDrawer()});
+  $("#board").addEventListener("click",async e=>{
+    const g=e.target.closest("[data-gap]");if(g){e.stopPropagation();g.disabled=true;await giaoNgay(g.dataset.id,g.dataset.gap);return;}
+    const h=e.target.closest("[data-gap-huy]");if(h){e.stopPropagation();try{await api("huy_giao_ngay","POST",{id:h.dataset.gapHuy});toast("Đã rút khỏi hàng chờ");await refresh();}catch(err){toast(err.message)}return;}
+  });
+  $("#board").addEventListener("click",e=>{if(e.target.closest("[data-gap],[data-gap-huy]"))return;const c=e.target.closest(".card");if(!c)return;sel=c.dataset.id;renderBoard();renderDrawer()});
   $("#board").addEventListener("keydown",e=>{if(e.key==="Enter"){const c=e.target.closest(".card");if(c){sel=c.dataset.id;renderBoard();renderDrawer()}}});
   $("#nt-add").onclick=async()=>{
     const title=$("#nt-title").value.trim();if(!title){toast("Nhập tên việc");return;}
@@ -548,6 +601,10 @@ async function start(){
   await refresh();
   applyHash();
   setInterval(()=>{if(document.visibilityState==="visible")refresh()},60000);
+  let dauVet="";
+  setInterval(async()=>{if(document.visibilityState!=="visible")return;await loadAgents();
+    const v=JSON.stringify([agents.map(a=>[a.state,a.taskId,a.cho]),Object.values(hangDoi).flat().map(x=>[x.id,x.status])]);
+    if(dauVet&&v!==dauVet)refresh();dauVet=v;},10000);
 }
 start();
 </script>

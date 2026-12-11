@@ -82,10 +82,21 @@ try {
             if ($method === 'GET') { $k = hv_setting('gemini_api_key'); hv_json(['gemini_api_key_masked'=> $k === '' ? '' : substr($k,0,6).'…'.substr($k,-4), 'gemini_auto'=>hv_gemini_auto_info()]); }
             if ($method === 'POST') { if (isset($body['gemini_api_key']) && $body['gemini_api_key'] !== '') hv_set_setting('gemini_api_key', trim((string)$body['gemini_api_key'])); if (isset($body['gemini_api_key']) && $body['gemini_api_key'] !== '') { hv_set_setting('gemini_auto', '{}'); hv_set_setting('gemini_last_ok', ''); } hv_json(['ok'=>true]); }
             break;
+        case 'giao_ngay':
+            if ($method !== 'POST') break;
+            hv_json(hv_giao_ngay((string)($body['id'] ?? ''), (string)($body['who'] ?? ''), $actor));
+        case 'huy_giao_ngay':
+            if ($method !== 'POST') break;
+            hv_json(hv_huy_giao_ngay((string)($body['id'] ?? ''), $actor));
+        case 'agents':
+            hv_json(['agents' => hv_agents(), 'hang_doi' => hv_hang_doi()]);
+        case 'nhip_tim':
+            if ($method !== 'POST' || !$viaKey) hv_json(['error'=>'Chỉ trạm máy nhà (X-Api-Key) mới gửi nhịp tim'], 403);
+            hv_json(hv_nhip_tim((array)($body['agents'] ?? []), $actor));
         case 'log':
             $st = hv_db()->prepare('SELECT * FROM log ORDER BY id DESC LIMIT ?'); $st->bindValue(1, min(500,(int)($_GET['limit'] ?? 100)), PDO::PARAM_INT); $st->execute();
             hv_json($st->fetchAll());
-        default: hv_json(['error' => 'action không hợp lệ', 'actions' => ['overview','tasks','task','projects','project','usage','budgets','suggest','review','gemini_test','settings','log','login','logout','whoami']], 400);
+        default: hv_json(['error' => 'action không hợp lệ', 'actions' => ['overview','tasks','task','projects','project','usage','budgets','suggest','review','gemini_test','settings','log','giao_ngay','huy_giao_ngay','agents','nhip_tim','login','logout','whoami']], 400);
     }
     hv_json(['error' => 'Phương thức không hợp lệ'], 405);
 } catch (Throwable $e) {

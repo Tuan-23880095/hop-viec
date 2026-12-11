@@ -63,6 +63,11 @@ function tools(): array {
         ['name'=>'log_usage','description'=>'Ghi tiêu hao trong ngày (cộng dồn vào ngày đó). Dùng cuối mỗi phiên agent.','inputSchema'=>['type'=>'object','properties'=>array_merge(
             ['day'=>['type'=>'string','description'=>'YYYY-MM-DD, mặc định hôm nay'],'note'=>['type'=>'string'],'actor'=>['type'=>'string']], array_fill_keys(HV_USAGE_KEYS, ['type'=>'integer']))]],
         ['name'=>'usage_summary','description'=>'Tiêu hao tháng này so với hạn mức, và hôm nay.','inputSchema'=>['type'=>'object','properties'=>new stdClass()]],
+        ['name'=>'giao_ngay','description'=>'Đưa một việc vào hàng chờ GIAO NGAY của ba-sau / claude / antigravity (như Tuấn bấm nút ⚡). Trạm máy nhà nhận trong ~10 giây nếu agent rảnh.','inputSchema'=>['type'=>'object','required'=>['id','who'],'properties'=>['id'=>['type'=>'string'],'who'=>['type'=>'string','enum'=>HV_GAP_WHO],'actor'=>['type'=>'string']]]],
+        ['name'=>'huy_giao_ngay','description'=>'Rút việc khỏi hàng chờ giao ngay (chỉ khi agent chưa bắt đầu).','inputSchema'=>['type'=>'object','required'=>['id'],'properties'=>['id'=>['type'=>'string'],'actor'=>['type'=>'string']]]],
+        ['name'=>'hang_doi','description'=>'Hàng chờ giao ngay theo agent (việc đang làm + việc chờ, theo thứ tự Tuấn bấm).','inputSchema'=>['type'=>'object','properties'=>['who'=>['type'=>'string','enum'=>HV_GAP_WHO]]]],
+        ['name'=>'nhip_tim','description'=>'Trạm giao ngay trên máy nhà báo trạng thái agent (ranh|dang_lam|het_han_muc|chua_dang_nhap|tam_dung|loi) và nhận lại hàng chờ. Gọi ~10 giây/lần.','inputSchema'=>['type'=>'object','required'=>['agents'],'properties'=>['agents'=>['type'=>'array','items'=>['type'=>'object','required'=>['who','state'],'properties'=>['who'=>['type'=>'string','enum'=>HV_GAP_WHO],'state'=>['type'=>'string','enum'=>HV_AGENT_STATES],'taskId'=>['type'=>'string'],'note'=>['type'=>'string'],'until'=>['type'=>'string']]]],'actor'=>['type'=>'string']]]],
+        ['name'=>'trang_thai_agent','description'=>'Trạng thái hiện tại của ba-sau, claude, antigravity trên máy nhà + số việc đang chờ.','inputSchema'=>['type'=>'object','properties'=>new stdClass()]],
         ['name'=>'set_budgets','description'=>'Đặt hạn mức tháng (chỉ Tuấn/quản gia).','inputSchema'=>['type'=>'object','properties'=>array_fill_keys(HV_USAGE_KEYS, ['type'=>'integer'])]],
     ];
 }
@@ -96,6 +101,11 @@ function handle(array $m): ?array {
                     case 'log_usage': return text($id, hv_log_usage((string)($a['day'] ?? hv_today()), $a, $actor, true));
                     case 'usage_summary': return text($id, hv_usage_summary());
                     case 'set_budgets': return text($id, hv_set_budgets($a));
+                    case 'giao_ngay': return text($id, hv_giao_ngay((string)$a['id'], (string)$a['who'], $actor));
+                    case 'huy_giao_ngay': return text($id, hv_huy_giao_ngay((string)$a['id'], $actor));
+                    case 'hang_doi': return text($id, hv_hang_doi((string)($a['who'] ?? '')));
+                    case 'nhip_tim': return text($id, hv_nhip_tim((array)($a['agents'] ?? []), $actor));
+                    case 'trang_thai_agent': return text($id, hv_agents());
                     default: return ['jsonrpc'=>'2.0','id'=>$id,'error'=>['code'=>-32602,'message'=>"Unknown tool: $name"]];
                 }
             } catch (Throwable $e) { return text($id, 'Lỗi: '.$e->getMessage(), true); }

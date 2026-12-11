@@ -68,12 +68,20 @@ function hv_migrate(PDO $pdo): void {
     $cols = array_column($pdo->query("PRAGMA table_info(usage)")->fetchAll(), 'name');
     if (!in_array('local_calls', $cols, true)) $pdo->exec("ALTER TABLE usage ADD COLUMN local_calls INTEGER DEFAULT 0");
     $pdo->exec("INSERT OR IGNORE INTO budgets(key,value) VALUES('local_calls',30000)");
+    // Giao ngay: hàng chờ ưu tiên do Tuấn bấm nút ⚡ + bảng trạng thái agent (nhịp tim từ máy nhà)
+    $tcols = array_column($pdo->query("PRAGMA table_info(tasks)")->fetchAll(), 'name');
+    if (!in_array('gap_at', $tcols, true)) $pdo->exec("ALTER TABLE tasks ADD COLUMN gap_at TEXT DEFAULT ''");
+    if (!in_array('gap_who', $tcols, true)) $pdo->exec("ALTER TABLE tasks ADD COLUMN gap_who TEXT DEFAULT ''");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS agents (
+        who TEXT PRIMARY KEY, state TEXT DEFAULT '', task_id TEXT DEFAULT '', note TEXT DEFAULT '', until TEXT DEFAULT '', updated_at TEXT)");
 }
 
 const HV_USAGE_KEYS = ['claude_tokens','opus_tokens','gemini_tokens','agy_credits','nlm_queries','spark_tasks','local_calls'];
 const HV_WHO = ['claude','gemini','notebooklm','antigravity','spark','ba-sau','co-van','tuan'];
 const HV_STATUS = ['moi','dang_lam','cho_duyet','chan','xong'];
 const HV_GROUPS = ['nghien-cuu','giang-day','edtech','quan-ly'];
+const HV_GAP_WHO = ['ba-sau','claude','antigravity']; // agent chạy được ngay trên máy nhà
+const HV_AGENT_STATES = ['ranh','dang_lam','het_han_muc','chua_dang_nhap','tam_dung','loi'];
 
 function hv_now(): string { return date('c'); }
 function hv_today(): string { return date('Y-m-d'); }
@@ -95,6 +103,8 @@ function hv_task_out(array $r): array {
     $r['group'] = $r['grp']; unset($r['grp']);
     $r['projectId'] = $r['project_id']; unset($r['project_id']);
     $r['resultLink'] = $r['result_link']; unset($r['result_link']);
+    $r['gapAt'] = (string)($r['gap_at'] ?? ''); unset($r['gap_at']);
+    $r['gapWho'] = (string)($r['gap_who'] ?? ''); unset($r['gap_who']);
     return $r;
 }
 function hv_project_out(array $r): array { $r['group']=$r['grp']; unset($r['grp']); return $r; }
@@ -112,7 +122,9 @@ function hv_list_tasks(array $f = []): array {
     if (!empty($f['projectId'])) { $w[] = 'project_id = ?'; $p[] = $f['projectId']; }
     if (!empty($f['group'])) { $w[] = 'grp = ?'; $p[] = $f['group']; }
     if (empty($f['includeDone'])) { $w[] = "status != 'xong'"; }
-    $sql = 'SELECT * FROM tasks' . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . ' ORDER BY priority DESC, due ASC, created_at ASC';
+    // việc Tuấn bấm "giao ngay" (còn Mới) luôn đứng đầu, theo thứ tự bấm
+    $sql = 'SELECT * FROM tasks' . ($w ? ' WHERE ' . implode(' AND ', $w) : '')
+         . " ORDER BY CASE WHEN gap_at != '' AND status = 'moi' THEN 0 ELSE 1 END, gap_at ASC, priority DESC, due ASC, created_at ASC";
     $st = hv_db()->prepare($sql); $st->execute($p);
     return array_map('hv_task_out', $st->fetchAll());
 }
@@ -211,6 +223,73 @@ function hv_overview(): array {
     $open = hv_list_tasks(); $late = 0; foreach ($open as $t) if ($t['due'] && $t['due'] < hv_today()) $late++;
     $review = (int)hv_db()->query("SELECT COUNT(*) FROM tasks WHERE status='cho_duyet'")->fetchColumn();
     return ['open'=>count($open),'late'=>$late,'review'=>$review,'usage'=>hv_usage_summary(),'today'=>hv_today()];
+}
+
+// ---------- Giao ngay (nút ⚡) + trạng thái agent ----------
+// Tuấn bấm ⚡ Ba Sáu / ⚡ Claude / ⚡ Anti trên một việc: việc được giao cho agent đó, về trạng thái Mới
+// và vào hàng chờ ưu tiên của agent. Trạm giao ngay trên máy nhà hỏi hàng chờ mỗi ~10 giây (nhip_tim):
+// agent rảnh thì nhận việc đầu hàng ngay, bận thì việc đợi tới lượt.
+function hv_giao_ngay(string $id, string $who, string $actor): array {
+    if (!in_array($who, HV_GAP_WHO, true)) throw new RuntimeException('Chỉ giao ngay được cho: ' . implode(', ', HV_GAP_WHO));
+    $t = hv_get_task($id); if (!$t) throw new RuntimeException('Không có việc ' . $id);
+    if ($t['status'] === 'dang_lam' && $t['gapAt'] !== '') throw new RuntimeException('Việc này đang được ' . $t['who'] . ' làm, chờ xong rồi giao lại');
+    if ($t['status'] === 'xong') throw new RuntimeException('Việc đã Xong; mở lại (đổi trạng thái) trước khi giao ngay');
+    hv_db()->prepare("UPDATE tasks SET who = ?, gap_at = ?, gap_who = ?, status = 'moi', updated_at = ?, updated_by = ? WHERE id = ?")
+        ->execute([$who, hv_now(), $who, hv_now(), $actor, $id]);
+    hv_log($actor, 'giao_ngay', $id, $who);
+    return ['task' => hv_get_task($id), 'hang_doi' => hv_hang_doi($who)[$who] ?? []];
+}
+function hv_huy_giao_ngay(string $id, string $actor): array {
+    $t = hv_get_task($id); if (!$t) throw new RuntimeException('Không có việc ' . $id);
+    if ($t['gapAt'] === '') return ['task' => $t, 'note' => 'Việc không ở hàng chờ giao ngay'];
+    if ($t['status'] !== 'moi') throw new RuntimeException('Agent đã bắt đầu làm, không huỷ được nữa');
+    hv_db()->prepare("UPDATE tasks SET gap_at = '', gap_who = '', updated_at = ?, updated_by = ? WHERE id = ?")->execute([hv_now(), $actor, $id]);
+    hv_log($actor, 'huy_giao_ngay', $id, $t['gapWho']);
+    return ['task' => hv_get_task($id)];
+}
+/** Hàng chờ giao ngay theo agent: việc đang làm (nếu có) + việc chờ theo thứ tự bấm. */
+function hv_hang_doi(string $who = ''): array {
+    $w = "gap_at != '' AND status IN ('moi','dang_lam')"; $p = [];
+    if ($who !== '') { $w .= ' AND gap_who = ?'; $p[] = $who; }
+    $st = hv_db()->prepare("SELECT id, title, gap_who, gap_at, status, descr, project_id, priority FROM tasks WHERE $w ORDER BY gap_at ASC");
+    $st->execute($p);
+    $out = []; foreach (HV_GAP_WHO as $a) if ($who === '' || $who === $a) $out[$a] = [];
+    foreach ($st->fetchAll() as $r) {
+        $q = &$out[$r['gap_who']];
+        $q[] = ['id'=>$r['id'], 'title'=>$r['title'], 'status'=>$r['status'], 'gapAt'=>$r['gap_at'], 'desc'=>$r['descr'],
+                'projectId'=>$r['project_id'], 'priority'=>(int)$r['priority'],
+                'viTri'=>$r['status'] === 'moi' ? 1 + count(array_filter($q, fn($x) => $x['status'] === 'moi')) : 0];
+        unset($q);
+    }
+    return $out;
+}
+/** Nhịp tim từ máy nhà: ghi trạng thái từng agent, trả về hàng chờ của các agent đó (1 lượt gọi / ~10 giây). */
+function hv_nhip_tim(array $agents, string $actor): array {
+    $st = hv_db()->prepare("INSERT INTO agents(who,state,task_id,note,until,updated_at) VALUES(?,?,?,?,?,?)
+        ON CONFLICT(who) DO UPDATE SET state=excluded.state, task_id=excluded.task_id, note=excluded.note, until=excluded.until, updated_at=excluded.updated_at");
+    $whos = [];
+    foreach ($agents as $a) {
+        $w = (string)($a['who'] ?? ''); if (!in_array($w, HV_GAP_WHO, true)) continue;
+        $s = (string)($a['state'] ?? 'ranh'); if (!in_array($s, HV_AGENT_STATES, true)) $s = 'loi';
+        $st->execute([$w, $s, (string)($a['taskId'] ?? ''), mb_substr((string)($a['note'] ?? ''), 0, 200), (string)($a['until'] ?? ''), hv_now()]);
+        $whos[] = $w;
+    }
+    $q = hv_hang_doi();
+    return ['hang_doi' => $whos ? array_intersect_key($q, array_flip($whos)) : $q, 'luc' => hv_now()];
+}
+/** Trạng thái agent cho giao diện; mất nhịp tim > 90 giây thì coi như máy nhà mất kết nối. */
+function hv_agents(): array {
+    $rows = []; foreach (hv_db()->query('SELECT * FROM agents') as $r) $rows[$r['who']] = $r;
+    $out = []; $q = hv_hang_doi();
+    foreach (HV_GAP_WHO as $w) {
+        $r = $rows[$w] ?? null;
+        $tuoi = $r && $r['updated_at'] ? time() - strtotime($r['updated_at']) : null;
+        $state = !$r ? 'chua_ket_noi' : ($tuoi > 90 ? 'mat_ket_noi' : $r['state']);
+        $tt = ''; if ($r && $r['task_id']) { $t = hv_get_task($r['task_id']); $tt = $t['title'] ?? ''; }
+        $out[] = ['who'=>$w, 'state'=>$state, 'taskId'=>$r['task_id'] ?? '', 'taskTitle'=>$tt, 'note'=>$r['note'] ?? '',
+                  'until'=>$r['until'] ?? '', 'updatedAt'=>$r['updated_at'] ?? '', 'cho'=>count(array_filter($q[$w], fn($x) => $x['status'] === 'moi'))];
+    }
+    return $out;
 }
 
 // ---------- Cài đặt (lưu trong CSDL, ngoài thư mục deploy) ----------
