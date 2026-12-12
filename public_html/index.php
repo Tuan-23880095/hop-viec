@@ -471,7 +471,7 @@ function renderProjects(){
   if(!projects.length){el.innerHTML=`<div class="empty"><b>Chưa có dự án.</b><span>Dự án gom nhiều việc; tiến độ tính theo số việc đã xong.</span></div>`;return;}
   el.innerHTML=projects.map(p=>{
     const ts=tasks.filter(t=>t.projectId===p.id), done=ts.filter(t=>t.status==="xong").length, pct=ts.length?Math.round(100*done/ts.length):0;
-    return `<div class="proj"><div><b>${esc(p.name)}</b><div class="hint">${esc(GROUPS[p.group]||p.group||"")}${p.due?" · hạn <span class='num'>"+esc(p.due)+"</span>":""}${p.goal?" · "+esc(p.goal):""}</div></div>
+    return `<div class="proj"><div><b>${esc(p.name)}</b> <a class="hint" href="oppm.php?p=${encodeURIComponent(p.id)}" title="Ma trận OPPM của dự án">OPPM ↗</a><div class="hint">${esc(GROUPS[p.group]||p.group||"")}${p.due?" · hạn <span class='num'>"+esc(p.due)+"</span>":""}${p.goal?" · "+esc(p.goal):""}</div></div>
       <div class="num" style="text-align:right">${done}/${ts.length}<div class="hint">${pct}%</div></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
   }).join("");
 }

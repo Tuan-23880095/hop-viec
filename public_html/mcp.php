@@ -68,6 +68,9 @@ function tools(): array {
         ['name'=>'hang_doi','description'=>'Hàng chờ giao ngay theo agent (việc đang làm + việc chờ, theo thứ tự Tuấn bấm).','inputSchema'=>['type'=>'object','properties'=>['who'=>['type'=>'string','enum'=>HV_GAP_WHO]]]],
         ['name'=>'nhip_tim','description'=>'Trạm giao ngay trên máy nhà báo trạng thái agent (ranh|dang_lam|het_han_muc|chua_dang_nhap|tam_dung|loi) và nhận lại hàng chờ. Gọi ~10 giây/lần.','inputSchema'=>['type'=>'object','required'=>['agents'],'properties'=>['agents'=>['type'=>'array','items'=>['type'=>'object','required'=>['who','state'],'properties'=>['who'=>['type'=>'string','enum'=>HV_GAP_WHO],'state'=>['type'=>'string','enum'=>HV_AGENT_STATES],'taskId'=>['type'=>'string'],'note'=>['type'=>'string'],'until'=>['type'=>'string']]]],'actor'=>['type'=>'string']]]],
         ['name'=>'trang_thai_agent','description'=>'Trạng thái hiện tại của ba-sau, claude, antigravity trên máy nhà + số việc đang chờ.','inputSchema'=>['type'=>'object','properties'=>new stdClass()]],
+        ['name'=>'oppm_get','description'=>'Đọc kế hoạch OPPM (ma trận quản lý dự án một trang) của một dự án: mục tiêu, dòng công việc × tuần, người phụ trách A/B/C, kinh phí, rủi ro, cùng trạng thái từng dòng tính từ lịch và các việc được gắn (xong|chan|tre|den-han|dang|chua). Xem trên web: /oppm.php?p=<projectId>.','inputSchema'=>['type'=>'object','required'=>['projectId'],'properties'=>['projectId'=>['type'=>'string']]]],
+        ['name'=>'oppm_set','description'=>'Ghi (thay toàn bộ) kế hoạch OPPM của một dự án. plan = {start:"YYYY-MM-DD" thứ Hai tuần 1, weeks:1..52, skipWeeks:[tuần nghỉ], objectives:[{id,name}], owners:[{id,name}], rows:[{id,title,obj:[id mục tiêu],weeks:[số tuần],milestones:[{week,label}],raci:{ownerId:"A"|"B"|"C"},taskIds:[id việc],done:false}], budget:[{name,amount,when}], unit:"triệu đồng", risks:[{risk,action}], note}. Đọc oppm_get trước, sửa rồi gửi lại cả plan.','inputSchema'=>['type'=>'object','required'=>['projectId','plan'],'properties'=>['projectId'=>['type'=>'string'],'plan'=>['type'=>'object'],'actor'=>['type'=>'string']]]],
+        ['name'=>'oppm_link_task','description'=>'Gắn một việc Hộp việc vào một dòng OPPM (unlink=true để gỡ). Trạng thái dòng sẽ theo trạng thái các việc gắn vào.','inputSchema'=>['type'=>'object','required'=>['projectId','rowId','taskId'],'properties'=>['projectId'=>['type'=>'string'],'rowId'=>['type'=>'string'],'taskId'=>['type'=>'string'],'unlink'=>['type'=>'boolean'],'actor'=>['type'=>'string']]]],
         ['name'=>'set_budgets','description'=>'Đặt hạn mức tháng (chỉ Tuấn/quản gia).','inputSchema'=>['type'=>'object','properties'=>array_fill_keys(HV_USAGE_KEYS, ['type'=>'integer'])]],
     ];
 }
@@ -106,6 +109,9 @@ function handle(array $m): ?array {
                     case 'hang_doi': return text($id, hv_hang_doi((string)($a['who'] ?? '')));
                     case 'nhip_tim': return text($id, hv_nhip_tim((array)($a['agents'] ?? []), $actor));
                     case 'trang_thai_agent': return text($id, hv_agents());
+                    case 'oppm_get': return text($id, hv_oppm_get((string)($a['projectId'] ?? '')));
+                    case 'oppm_set': return text($id, hv_oppm_set((string)($a['projectId'] ?? ''), (array)($a['plan'] ?? []), $actor));
+                    case 'oppm_link_task': return text($id, hv_oppm_link((string)($a['projectId'] ?? ''), (string)($a['rowId'] ?? ''), (string)($a['taskId'] ?? ''), !empty($a['unlink']), $actor));
                     default: return ['jsonrpc'=>'2.0','id'=>$id,'error'=>['code'=>-32602,'message'=>"Unknown tool: $name"]];
                 }
             } catch (Throwable $e) { return text($id, 'Lỗi: '.$e->getMessage(), true); }

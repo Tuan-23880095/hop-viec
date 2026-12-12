@@ -488,3 +488,132 @@ function hv_review_task(string $id, string $decision, string $note, string $acto
     }
     throw new RuntimeException('decision phải là approve hoặc return');
 }
+
+// ===================== OPPM — ma trận quản lý dự án một trang =====================
+// Mỗi dự án có tối đa một kế hoạch OPPM (JSON). Trạng thái từng dòng tính từ lịch tuần
+// và trạng thái các việc Hộp việc được gắn vào dòng đó.
+const HV_OPPM_RACI = ['A','B','C'];
+
+function hv_oppm_table(): void {
+    static $ok = false; if ($ok) return;
+    hv_db()->exec("CREATE TABLE IF NOT EXISTS oppm (project_id TEXT PRIMARY KEY, plan TEXT NOT NULL, updated_at TEXT, updated_by TEXT DEFAULT '')");
+    $ok = true;
+}
+
+function hv_oppm_str(mixed $v, int $max): string { return mb_substr(trim((string)$v), 0, $max); }
+function hv_oppm_key(mixed $v): string { return substr(preg_replace('/[^A-Za-z0-9_-]/', '', (string)$v), 0, 40); }
+
+// Chuẩn hoá và kiểm tra kế hoạch; ném lỗi tiếng Việt nếu sai.
+function hv_oppm_normalize(array $p): array {
+    $start = (string)($p['start'] ?? '');
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $start) || !strtotime($start)) throw new RuntimeException('start phải là ngày YYYY-MM-DD (thứ Hai của tuần 1)');
+    $weeks = (int)($p['weeks'] ?? 0);
+    if ($weeks < 1 || $weeks > 52) throw new RuntimeException('weeks phải từ 1 đến 52');
+    $skip = array_values(array_unique(array_filter(array_map('intval', (array)($p['skipWeeks'] ?? [])), fn($w) => $w >= 1 && $w <= $weeks)));
+    sort($skip);
+    $objectives = []; $objIds = [];
+    foreach (array_slice((array)($p['objectives'] ?? []), 0, 12) as $o) {
+        $id = hv_oppm_key($o['id'] ?? ''); if ($id === '' || isset($objIds[$id])) continue;
+        $objIds[$id] = true; $objectives[] = ['id' => $id, 'name' => hv_oppm_str($o['name'] ?? '', 200)];
+    }
+    $owners = []; $ownIds = [];
+    foreach (array_slice((array)($p['owners'] ?? []), 0, 16) as $o) {
+        $id = hv_oppm_key($o['id'] ?? ''); if ($id === '' || isset($ownIds[$id])) continue;
+        $ownIds[$id] = true; $owners[] = ['id' => $id, 'name' => hv_oppm_str($o['name'] ?? $id, 40)];
+    }
+    $rows = []; $rowIds = [];
+    foreach (array_slice((array)($p['rows'] ?? []), 0, 80) as $i => $r) {
+        $id = hv_oppm_key($r['id'] ?? '') ?: 'r' . ($i + 1);
+        while (isset($rowIds[$id])) $id .= 'x';
+        $rowIds[$id] = true;
+        $wk = array_values(array_unique(array_filter(array_map('intval', (array)($r['weeks'] ?? [])), fn($w) => $w >= 1 && $w <= $weeks))); sort($wk);
+        $ms = [];
+        foreach ((array)($r['milestones'] ?? []) as $m) {
+            $w = (int)($m['week'] ?? 0); if ($w < 1 || $w > $weeks) continue;
+            $ms[$w] = ['week' => $w, 'label' => hv_oppm_str($m['label'] ?? '', 30)];
+        }
+        ksort($ms);
+        $raci = [];
+        foreach ((array)($r['raci'] ?? []) as $k => $v) { $v = strtoupper((string)$v); if (isset($ownIds[$k]) && in_array($v, HV_OPPM_RACI, true)) $raci[$k] = $v; }
+        $obj = array_values(array_filter(array_map('strval', (array)($r['obj'] ?? [])), fn($o) => isset($objIds[$o])));
+        $tids = array_values(array_unique(array_filter(array_map(fn($t) => hv_oppm_key($t), (array)($r['taskIds'] ?? [])))));
+        $rows[] = ['id' => $id, 'title' => hv_oppm_str($r['title'] ?? '', 200), 'obj' => $obj, 'weeks' => $wk, 'milestones' => array_values($ms),
+                   'raci' => (object)$raci, 'taskIds' => array_slice($tids, 0, 20), 'done' => !empty($r['done'])];
+    }
+    $budget = [];
+    foreach (array_slice((array)($p['budget'] ?? []), 0, 30) as $b) {
+        $name = hv_oppm_str($b['name'] ?? '', 120); if ($name === '') continue;
+        $budget[] = ['name' => $name, 'amount' => round((float)($b['amount'] ?? 0), 2), 'when' => hv_oppm_str($b['when'] ?? '', 40)];
+    }
+    $risks = [];
+    foreach (array_slice((array)($p['risks'] ?? []), 0, 30) as $k) {
+        $risk = hv_oppm_str($k['risk'] ?? '', 300); if ($risk === '') continue;
+        $risks[] = ['risk' => $risk, 'action' => hv_oppm_str($k['action'] ?? '', 400)];
+    }
+    return ['start' => $start, 'weeks' => $weeks, 'skipWeeks' => $skip, 'unit' => hv_oppm_str($p['unit'] ?? 'triệu đồng', 30),
+            'objectives' => $objectives, 'owners' => $owners, 'rows' => $rows, 'budget' => $budget, 'risks' => $risks,
+            'note' => hv_oppm_str($p['note'] ?? '', 2000)];
+}
+
+// Trạng thái dòng: xong | chan | tre | den-han | dang | chua
+function hv_oppm_row_status(array $r, int $cw, array $taskMap): array {
+    $ts = array_values(array_filter(array_map(fn($id) => $taskMap[$id] ?? null, $r['taskIds'])));
+    $n = count($ts); $done = count(array_filter($ts, fn($t) => $t['status'] === 'xong'));
+    $all = array_merge($r['weeks'], array_column($r['milestones'], 'week'));
+    $first = $all ? min($all) : 0; $last = $all ? max($all) : 0;
+    if ($r['done'] || ($n > 0 && $done === $n)) $s = 'xong';
+    elseif (array_filter($ts, fn($t) => $t['status'] === 'chan')) $s = 'chan';
+    elseif ($last && $cw > $last) $s = 'tre';
+    elseif ($last && $cw === $last) $s = 'den-han';
+    elseif ($first && $cw >= $first) $s = 'dang';
+    else $s = 'chua';
+    return ['status' => $s, 'tasks' => $n, 'tasksDone' => $done, 'review' => count(array_filter($ts, fn($t) => $t['status'] === 'cho_duyet'))];
+}
+
+function hv_oppm_get(string $projectId): array {
+    hv_oppm_table();
+    $st = hv_db()->prepare('SELECT * FROM projects WHERE id = ?'); $st->execute([$projectId]);
+    $proj = $st->fetch(); if (!$proj) throw new RuntimeException('Không có dự án ' . $projectId);
+    $st = hv_db()->prepare('SELECT plan, updated_at, updated_by FROM oppm WHERE project_id = ?'); $st->execute([$projectId]);
+    $row = $st->fetch();
+    $plan = $row ? (json_decode($row['plan'], true) ?: null) : null;
+    $tasks = hv_list_tasks(['projectId' => $projectId, 'includeDone' => true]);
+    $taskMap = []; foreach ($tasks as $t) $taskMap[$t['id']] = $t;
+    $out = ['project' => hv_project_out($proj), 'plan' => $plan, 'updatedAt' => $row['updated_at'] ?? '', 'updatedBy' => $row['updated_by'] ?? '',
+            'today' => hv_today(), 'currentWeek' => 0, 'rows' => [],
+            'tasks' => array_map(fn($t) => ['id' => $t['id'], 'title' => $t['title'], 'who' => $t['who'], 'status' => $t['status'], 'due' => $t['due']], $tasks)];
+    if ($plan) {
+        $cw = (int)floor((strtotime(hv_today()) - strtotime($plan['start'])) / 604800) + 1;
+        $out['currentWeek'] = $cw;
+        foreach ($plan['rows'] as $r) $out['rows'][$r['id']] = hv_oppm_row_status($r, $cw, $taskMap);
+        $out['rows'] = (object)$out['rows'];
+    }
+    return $out;
+}
+
+function hv_oppm_set(string $projectId, array $plan, string $actor): array {
+    hv_oppm_table();
+    $st = hv_db()->prepare('SELECT 1 FROM projects WHERE id = ?'); $st->execute([$projectId]);
+    if (!$st->fetchColumn()) throw new RuntimeException('Không có dự án ' . $projectId);
+    $norm = hv_oppm_normalize($plan);
+    hv_db()->prepare('INSERT INTO oppm(project_id, plan, updated_at, updated_by) VALUES(?,?,?,?)
+        ON CONFLICT(project_id) DO UPDATE SET plan = excluded.plan, updated_at = excluded.updated_at, updated_by = excluded.updated_by')
+        ->execute([$projectId, json_encode($norm, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), hv_now(), $actor]);
+    hv_log($actor, 'oppm_set', '', $projectId . ' · ' . count($norm['rows']) . ' dòng');
+    return hv_oppm_get($projectId);
+}
+
+// Gắn (hoặc gỡ) một việc Hộp việc vào một dòng OPPM.
+function hv_oppm_link(string $projectId, string $rowId, string $taskId, bool $unlink, string $actor): array {
+    $cur = hv_oppm_get($projectId);
+    if (!$cur['plan']) throw new RuntimeException('Dự án chưa có kế hoạch OPPM');
+    if (!hv_get_task($taskId)) throw new RuntimeException('Không có việc ' . $taskId);
+    $plan = $cur['plan']; $found = false;
+    foreach ($plan['rows'] as &$r) {
+        if ($r['id'] !== $rowId) continue; $found = true;
+        $r['taskIds'] = $unlink ? array_values(array_diff($r['taskIds'], [$taskId])) : array_values(array_unique([...$r['taskIds'], $taskId]));
+    }
+    unset($r);
+    if (!$found) throw new RuntimeException('Không có dòng ' . $rowId);
+    return hv_oppm_set($projectId, $plan, $actor);
+}

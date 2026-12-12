@@ -1,0 +1,53 @@
+{
+  "start": "2026-12-14",
+  "weeks": 11,
+  "skipWeeks": [8, 9],
+  "unit": "triệu đồng",
+  "objectives": [
+    {"id": "M1", "name": "Bộ mô hình gỗ laser-cut hoàn chỉnh + HDSD"},
+    {"id": "M2", "name": "Giấy chứng nhận bản quyền tác giả"},
+    {"id": "M3", "name": "Thực nghiệm có đối chứng, số liệu sạch"},
+    {"id": "M4", "name": "Báo cáo tổng kết nộp nghiệm thu"}
+  ],
+  "owners": [
+    {"id": "tuan", "name": "Tuấn"},
+    {"id": "lien", "name": "Cô Liên"},
+    {"id": "claude", "name": "Claude"},
+    {"id": "ba-sau", "name": "Ba Sáu"},
+    {"id": "mega", "name": "Mega Co."},
+    {"id": "nlm", "name": "NotebookLM"},
+    {"id": "spark", "name": "Spark"}
+  ],
+  "rows": [
+    {"id": "r01", "title": "Khởi động, phản biện kế hoạch, tạo Hộp việc", "obj": ["M1","M2","M3","M4"], "weeks": [1], "raci": {"claude":"A","lien":"B","ba-sau":"B","tuan":"C","mega":"C"}, "taskIds": ["tmxklaqld423"]},
+    {"id": "r02", "title": "Chốt trường, lớp TN/ĐC, máy cắt, đầu mối bản quyền", "obj": ["M2","M3"], "weeks": [1], "raci": {"tuan":"A","lien":"A","spark":"B"}, "taskIds": ["tmxklassu64d"]},
+    {"id": "r03", "title": "Đối chiếu SGK lớp 11, chọn danh mục mô hình", "obj": ["M1"], "weeks": [1], "raci": {"lien":"A","claude":"B","ba-sau":"B","nlm":"B","tuan":"C"}},
+    {"id": "r04", "title": "Tổng quan tài liệu, chọn thang đo", "obj": ["M3","M4"], "weeks": [1,2], "raci": {"nlm":"A","lien":"B","tuan":"C","claude":"C"}, "taskIds": ["tmxklas1h697"]},
+    {"id": "r05", "title": "Bộ sinh SVG tham số (kerf, ngàm, rãnh thiết diện)", "obj": ["M1"], "weeks": [1,2], "raci": {"ba-sau":"A","tuan":"C","claude":"C","mega":"C"}, "taskIds": ["tmxklardpd51"]},
+    {"id": "r06", "title": "Cắt thử, đo khe, chỉnh kerf", "obj": ["M1"], "weeks": [3], "raci": {"tuan":"A","claude":"B","ba-sau":"B"}},
+    {"id": "r07", "title": "Hoàn thiện bộ mẫu + HDSD + hướng dẫn đánh giá", "obj": ["M1"], "weeks": [3,4], "raci": {"tuan":"A","ba-sau":"A","lien":"B","claude":"B","mega":"C"}},
+    {"id": "r08", "title": "Hồ sơ bản quyền (bản vẽ, mô tả, uỷ quyền) — nộp Cục", "obj": ["M2"], "weeks": [3], "milestones": [{"week":4,"label":"10/01"}], "raci": {"tuan":"A","lien":"A","claude":"B","ba-sau":"B","spark":"B"}},
+    {"id": "r09", "title": "Giáo án 5E/STEAM + phiếu học tập, phiếu đo", "obj": ["M3"], "weeks": [2,3,4], "raci": {"lien":"A","ba-sau":"A","tuan":"C","claude":"C","mega":"C"}},
+    {"id": "r10", "title": "Thực nghiệm: tiền kiểm → 3–4 tiết → hậu kiểm", "obj": ["M3"], "weeks": [5,6], "milestones": [{"week":7,"label":"30/01"}], "raci": {"lien":"A","tuan":"B"}},
+    {"id": "r11", "title": "Nhập, làm sạch, phân tích số liệu", "obj": ["M3"], "weeks": [7,8,9], "raci": {"ba-sau":"A","tuan":"C","claude":"C"}},
+    {"id": "r12", "title": "Theo dõi, bổ sung hồ sơ, nhận giấy chứng nhận", "obj": ["M2"], "weeks": [5,6,7], "milestones": [{"week":10,"label":"GCN"}], "raci": {"tuan":"A","spark":"B"}},
+    {"id": "r13", "title": "Báo cáo tổng kết (nháp GPU → Claude biên tập)", "obj": ["M4"], "weeks": [9,10,11], "raci": {"claude":"A","ba-sau":"B","tuan":"C","lien":"C","mega":"C"}},
+    {"id": "r14", "title": "Phản biện độc lập, sửa, nộp nghiệm thu", "obj": ["M4"], "weeks": [], "milestones": [{"week":11,"label":"26/02"}], "raci": {"tuan":"A","lien":"A","claude":"B","mega":"C"}}
+  ],
+  "budget": [
+    {"name": "Nguyên vật liệu, gỗ ép, phụ kiện", "amount": 15, "when": "T2–T4"},
+    {"name": "Thiết kế và cắt laser", "amount": 10, "when": "T3–T4"},
+    {"name": "Thiết bị, dụng cụ hỗ trợ", "amount": 5, "when": "T2–T3"},
+    {"name": "Hội thảo, thực nghiệm sư phạm", "amount": 5, "when": "T5–T7"},
+    {"name": "Đăng ký bản quyền, công bố", "amount": 5, "when": "T4, T10"},
+    {"name": "Nhân công, chi phí khác", "amount": 10, "when": "rải đều"}
+  ],
+  "risks": [
+    {"risk": "Không có trường nhận thực nghiệm trước Tết", "action": "Xin 2 trường song song; dự phòng 1 lớp tiền–hậu kiểm không đối chứng, nêu rõ hạn chế"},
+    {"risk": "Hồ sơ bản quyền bị yêu cầu bổ sung", "action": "Hỏi trước anh Hà Minh Ninh về loại hình tác phẩm và chủ sở hữu; nộp trễ nhất 10/01"},
+    {"risk": "Kerf, ngàm lỏng làm hỏng mẫu", "action": "Bộ sinh SVG có tham số kerf; cắt mẫu thử khe trước khi cắt cả bộ"},
+    {"risk": "Thang đo chưa Việt hoá, độ tin cậy thấp", "action": "Dùng thang đo đã công bố; tính Cronbach's α trên số liệu thật"},
+    {"risk": "Máy nhà tắt làm chậm việc GPU", "action": "Antigravity/Gemini làm thay theo luật dự phòng"}
+  ],
+  "note": "Đường găng: 2 → 5 → 6 → 7 → 8 (bản quyền) và 2 → 9 → 10 → 11 → 13 → 14. T8–T9 nghỉ Tết (mùng 1 = 06/02/2027); agent vẫn chạy phân tích."
+}
