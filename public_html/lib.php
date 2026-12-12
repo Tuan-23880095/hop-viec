@@ -617,3 +617,17 @@ function hv_oppm_link(string $projectId, string $rowId, string $taskId, bool $un
     if (!$found) throw new RuntimeException('Không có dòng ' . $rowId);
     return hv_oppm_set($projectId, $plan, $actor);
 }
+
+// Chỉ mục OPPM cho Hộp việc: việc nào nằm ở dòng nào, dự án nào đã có kế hoạch.
+function hv_oppm_index(): array {
+    hv_oppm_table();
+    $plans = []; $tasks = [];
+    foreach (hv_db()->query('SELECT project_id, plan FROM oppm') as $r) {
+        $p = json_decode($r['plan'], true); if (!$p) continue;
+        $plans[$r['project_id']] = ['rows' => count($p['rows'] ?? []), 'start' => $p['start'] ?? '', 'weeks' => (int)($p['weeks'] ?? 0)];
+        foreach (($p['rows'] ?? []) as $i => $row)
+            foreach (($row['taskIds'] ?? []) as $tid)
+                $tasks[$tid][] = ['projectId' => $r['project_id'], 'rowId' => $row['id'], 'rowNo' => $i + 1, 'title' => $row['title']];
+    }
+    return ['plans' => (object)$plans, 'tasks' => (object)$tasks];
+}
