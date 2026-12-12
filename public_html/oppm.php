@@ -61,6 +61,11 @@ table.m{border-collapse:separate;border-spacing:0;width:max-content;min-width:10
 .m td.c-wk .ms{color:var(--bad)}
 .m .own-A{color:var(--accent)} .m .own-B{color:var(--fg)} .m .own-C{color:var(--muted)}
 .m .objdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--fg)}
+.m tr.flash td{animation:flash 2.4s ease-out}
+@keyframes flash{0%,40%{background:var(--now)}}
+@media (prefers-reduced-motion: reduce){.m tr.flash td{animation:none;background:var(--now)}}
+.rowa{color:inherit;text-decoration:none}
+.m tr:target td{background:var(--now)}
 .m tr.sep td{background:var(--panel-2);height:6px;padding:0}
 .edit .m td.cell{cursor:pointer}
 .edit .m td.cell:hover{outline:2px solid var(--accent);outline-offset:-2px}
@@ -108,7 +113,7 @@ dialog label.tk{display:flex;gap:8px;align-items:flex-start;padding:4px 0;border
   <select id="proj" aria-label="Chọn dự án"></select>
   <span class="spacer"></span>
   <div class="tools">
-    <a class="noprint" href="./"><button class="ghost" type="button">← Hộp việc</button></a>
+    <a class="noprint" id="back" href="./"><button class="ghost" type="button" tabindex="-1">← Việc của dự án</button></a>
     <button id="b-edit" type="button">Sửa</button>
     <button id="b-save" class="primary" type="button" hidden>Lưu</button>
     <button id="b-cancel" type="button" hidden>Huỷ</button>
@@ -127,7 +132,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ST={xong:"Xong",chan:"Bị chặn",tre:"Trễ hạn","den-han":"Đến hạn tuần này",dang:"Đang làm",chua:"Chưa tới"};
 const TST={moi:"Mới",dang_lam:"Đang làm",cho_duyet:"Chờ duyệt",chan:"Bị chặn",xong:"Xong"};
-let projects=[], pid="", data=null, plan=null, editing=false, dirty=false, linkRow=null;
+let projects=[], pid="", data=null, plan=null, editing=false, dirty=false, linkRow=null, flashRow=null;
 
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2600);}
 async function api(action,method="GET",body=null,qs={}){
@@ -165,7 +170,9 @@ async function loadProjects(){
 }
 async function load(){
   if(!pid){$("#main").innerHTML=`<div class="empty"><b>Chưa có dự án nào trong Hộp việc.</b></div>`;return;}
+  $("#back").href="./#du-an-"+encodeURIComponent(pid);
   data=await api("oppm","GET",null,{projectId:pid});
+  const hm=decodeURIComponent(location.hash).match(/^#dong-([A-Za-z0-9_-]+)$/); flashRow=hm?hm[1]:null;
   plan=data.plan?clone(data.plan):null; editing=false; dirty=false; render();
 }
 
@@ -195,7 +202,7 @@ function render(){
      P.map(o=>`<th class="c-own"><span class="vert">${esc(o.name)}</span></th>`).join("")+`</tr></thead><tbody>`;
   plan.rows.forEach((r,ri)=>{
     const s=rowStatus(r), ms=Object.fromEntries(r.milestones.map(m=>[m.week,m.label])), wk=new Set(r.weeks);
-    h+=`<tr class="st-${s.status}" data-r="${ri}"><td class="c-no num">${ri+1}</td><td class="c-title">`+
+    h+=`<tr class="st-${s.status}${flashRow===r.id?" flash":""}" id="dong-${esc(r.id)}" data-r="${ri}"><td class="c-no num"><a href="#dong-${esc(r.id)}" class="rowa" title="Link tới dòng này">${ri+1}</a></td><td class="c-title">`+
        (editing?`<input data-k="title" value="${esc(r.title)}" aria-label="Tên công việc dòng ${ri+1}"><div class="rowtools"><button data-a="up" title="Lên">↑</button><button data-a="down" title="Xuống">↓</button><button data-a="link" title="Gắn việc Hộp việc">Gắn việc</button><button data-a="done" title="Đánh dấu xong khi không gắn việc">${r.done?"Bỏ xong":"Xong"}</button><button data-a="del" title="Xoá dòng">✕</button></div>`:esc(r.title))+`</td>`+
        O.map(o=>`<td class="c-obj cell" data-t="obj" data-v="${esc(o.id)}" title="${esc(o.id)}: ${esc(o.name)}">${r.obj.includes(o.id)?`<span class="objdot" aria-label="có"></span>`:""}</td>`).join("")+
        [...Array(W)].map((_,i)=>{const w=i+1;const c=ms[w]!=null?`<span class="ms" title="Mốc ${esc(ms[w])}">◆</span><small>${esc(ms[w])}</small>`:wk.has(w)?`<span class="dot">●</span>`:"";
@@ -212,9 +219,13 @@ function render(){
   const tot=plan.budget.reduce((s,b)=>s+(+b.amount||0),0);
   h+=`<div class="card"><h2>Kinh phí</h2>${plan.budget.length?`<table class="t"><tr><th>Khoản</th><th class="r">${esc(plan.unit||"")}</th><th>Khi chi</th></tr>${plan.budget.map(b=>`<tr><td>${esc(b.name)}</td><td class="r num">${esc(b.amount)}</td><td class="hint">${esc(b.when)}</td></tr>`).join("")}<tr><th>Tổng</th><th class="r num">${Math.round(tot*100)/100}</th><th></th></tr></table>`:`<span class="hint">Chưa có.</span>`}</div>`;
   h+=`<div class="card"><h2>Rủi ro và biện pháp</h2>${plan.risks.length?`<table class="t"><tr><th>Rủi ro</th><th>Biện pháp</th></tr>${plan.risks.map(k=>`<tr><td>${esc(k.risk)}</td><td>${esc(k.action)}</td></tr>`).join("")}</table>`:`<span class="hint">Chưa có.</span>`}</div></div>`;
+  const linked=new Set(plan.rows.flatMap(r=>r.taskIds)), free=(data.tasks||[]).filter(t=>!linked.has(t.id));
+  h+=`<div class="card noprint" id="chua-gan" style="margin-top:12px"><h2>Việc trong Hộp việc chưa gắn vào dòng nào <span class="hint num">${free.length}</span></h2>${free.length?`<table class="t"><tr><th>Việc</th><th>Giao cho</th><th>Trạng thái</th><th>Hạn</th></tr>${free.map(t=>`<tr><td><a class="hvlink" style="font-size:inherit;color:var(--accent)" href="./#viec-${esc(t.id)}">${esc(t.title)} ↗</a></td><td>${esc(t.who)}</td><td>${esc(TST[t.status]||t.status)}</td><td class="num">${esc(t.due||"")}</td></tr>`).join("")}</table><span class="hint">Bấm Sửa → “Gắn việc” ở dòng cần gắn.</span>`:`<span class="hint">Mọi việc của dự án đều đã nằm trong ma trận.</span>`}</div>`;
   if(plan.note)h+=`<div class="card" style="margin-top:12px"><h2>Ghi chú</h2><div style="white-space:pre-wrap">${esc(plan.note)}</div></div>`;
   $("#main").innerHTML=h;
   if(editing)wireEdit();
+  if(flashRow||location.hash==="#chua-gan"){const el=document.getElementById(flashRow?"dong-"+flashRow:"chua-gan");
+    if(el)el.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});flashRow=null;}
 }
 
 function wireEdit(){
@@ -268,7 +279,7 @@ async function save(){
 }
 
 function wire(){
-  $("#proj").onchange=async e=>{if(dirty&&!confirm("Bỏ các thay đổi chưa lưu?")){e.target.value=pid;return;}pid=e.target.value;history.replaceState(null,"","?p="+encodeURIComponent(pid));await load();};
+  $("#proj").onchange=async e=>{if(dirty&&!confirm("Bỏ các thay đổi chưa lưu?")){e.target.value=pid;return;}pid=e.target.value;history.replaceState(null,"","?p="+encodeURIComponent(pid));flashRow=null;await load();};
   $("#b-edit").onclick=()=>{editing=true;render();};
   $("#b-cancel").onclick=()=>{if(dirty&&!confirm("Bỏ các thay đổi chưa lưu?"))return;plan=data.plan?clone(data.plan):null;editing=false;dirty=false;render();};
   $("#b-save").onclick=save;
@@ -284,6 +295,7 @@ function wire(){
     catch(e){$("#dj-msg").textContent="JSON lỗi: "+e.message;}};
   $("#dt-close").onclick=()=>$("#dt").close();
   $("#dt-ok").onclick=()=>{plan.rows[linkRow].taskIds=[...$("#dt-list").querySelectorAll("input:checked")].map(i=>i.value);$("#dt").close();touch();};
+  addEventListener("hashchange",()=>{const hm=decodeURIComponent(location.hash).match(/^#dong-([A-Za-z0-9_-]+)$/);if(hm&&plan&&!editing){flashRow=hm[1];render();}});
   addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue="";}});
   $("#pw-go").onclick=async()=>{try{await api("login","POST",{password:$("#pw").value});$("#login").hidden=true;$("#app").hidden=false;$("#pw").value="";await loadProjects();await load();}catch(e){$("#pw-msg").textContent=e.message;}};
   $("#pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("#pw-go").click()});

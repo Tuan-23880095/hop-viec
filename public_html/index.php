@@ -44,6 +44,12 @@ header .spacer{flex:1}
 .brand img{width:40px;height:40px;flex:none;background:#fff;border-radius:8px;padding:2px}
 .login .mark{width:96px;height:96px;justify-self:center;background:#fff;border-radius:16px;padding:6px}
 .tabs{display:flex;gap:4px}
+.oppm-nav{font-size:13px;font-weight:600;color:var(--accent);text-decoration:none;padding:6px 10px;border:1px solid var(--line);border-radius:var(--r)}
+.oppm-nav:hover{background:var(--panel-2)}
+.oppm-link{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
+.oppm-link a{color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.oppm-link a:hover{background:var(--panel-2)}
+.card .oppm-tag,.oppm-tag{text-decoration:none;font-size:10px;font-weight:600;color:var(--accent);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:4px}
 .tabs button{border-color:transparent;background:transparent;color:var(--muted);font-weight:500;padding:6px 10px}
 .tabs button[aria-selected="true"]{background:var(--panel-2);color:var(--fg);font-weight:600}
 .status{font-size:12px;color:var(--muted)}
@@ -156,6 +162,7 @@ button.link{border:0;background:none;color:var(--accent);padding:2px 0;font-weig
     <button role="tab" aria-selected="false" data-tab="projects" id="tab-projects">Dự án</button>
     <button role="tab" aria-selected="false" data-tab="usage" id="tab-usage">Tiêu hao</button>
   </nav>
+  <a class="oppm-nav" id="oppm-nav" href="oppm.php" title="Ma trận OPPM của dự án">OPPM ↗</a>
   <div class="spacer"></div>
   <div class="status" id="conn">Đang tải…</div><button class="ghost" id="settings-btn" title="Cài đặt">⚙</button><button class="ghost" id="logout" title="Đăng xuất">Thoát</button>
 </header>
@@ -256,7 +263,7 @@ const GROUPS = {"nghien-cuu":"Nghiên cứu & công bố","giang-day":"Giảng d
 const STATUS = {moi:"Mới",dang_lam:"Đang làm",cho_duyet:"Chờ duyệt",chan:"Bị chặn",xong:"Xong"};
 const DEFAULT_BUDGETS = {claude_tokens:2000000,opus_tokens:300000,gemini_tokens:5000000,agy_credits:1000,nlm_queries:1200,spark_tasks:300,local_calls:30000};
 
-let agents=[], hangDoi={};
+let agents=[], hangDoi={}, oppmIdx={plans:{},tasks:{}};
 const GAP=[["ba-sau","Ba Sáu"],["claude","Claude"],["antigravity","Anti"]];
 const AGST={ranh:["Rảnh","var(--good)"],dang_lam:["Đang làm","var(--accent)"],het_han_muc:["Hết hạn mức","var(--warn)"],chua_dang_nhap:["Chưa đăng nhập","var(--warn)"],tam_dung:["Tạm dừng","var(--warn)"],loi:["Lỗi","var(--bad)"],mat_ket_noi:["Mất kết nối máy nhà","var(--bad)"],chua_ket_noi:["Chưa chạy trạm giao ngay","var(--muted)"]};
 let db=null, tasks=[], projects=[], usage=[], budgets=DEFAULT_BUDGETS, sel=null, tab="tasks", canWrite=true;
@@ -276,8 +283,12 @@ function fillSelects(){
 }
 function projectOptions(){
   const o=projects.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
+  const a=$("#nt-project").value, b=$("#f-project").value;
   $("#nt-project").innerHTML='<option value="">— không —</option>'+o;
   $("#f-project").innerHTML='<option value="">Mọi dự án</option>'+o;
+  if(a&&projects.some(p=>p.id===a))$("#nt-project").value=a;
+  if(b&&projects.some(p=>p.id===b))$("#f-project").value=b;
+  syncOppmNav();
 }
 
 function renderStrip(){
@@ -318,7 +329,7 @@ function card(t){
   const late=t.due&&t.due<today()&&t.status!=="xong";
   return `<div class="card who-${esc(t.who)} ${sel===t.id?"sel":""}" data-id="${t.id}" tabindex="0">
     <div class="t">${esc(t.title)}</div>
-    <div class="m"><span class="chip who">${esc((WHO[t.who]||{}).n||t.who)}</span>${t.priority==3?'<span class="chip p3">Cao</span>':""}${t.due?`<span class="chip ${late?"late":""} num">${esc(t.due)}</span>`:""}${p?`<span>${esc(p.name)}</span>`:""}</div>
+    <div class="m"><span class="chip who">${esc((WHO[t.who]||{}).n||t.who)}</span>${t.priority==3?'<span class="chip p3">Cao</span>':""}${t.due?`<span class="chip ${late?"late":""} num">${esc(t.due)}</span>`:""}${p?`<span>${esc(p.name)}</span>`:""}${((oppmIdx.tasks||{})[t.id]||[]).slice(0,1).map(r=>`<a class="oppm-tag" href="${oppmUrl(r.projectId,r.rowId)}" title="OPPM dòng ${r.rowNo}: ${esc(r.title)}" onclick="event.stopPropagation()">OPPM·${r.rowNo}</a>`).join("")}</div>
     ${gapRow(t)}
   </div>`;
 }
@@ -355,6 +366,13 @@ async function giaoNgay(id,who){
     await refresh();}catch(e){toast("Không giao được: "+e.message)}
 }
 
+function oppmUrl(pid,rid){return "oppm.php?p="+encodeURIComponent(pid)+(rid?"#dong-"+encodeURIComponent(rid):"");}
+function oppmLinks(t){
+  const rows=(oppmIdx.tasks||{})[t.id]||[];
+  if(rows.length)return `<div class="oppm-link"><span class="hint">Trong OPPM:</span>${rows.map(r=>`<a href="${oppmUrl(r.projectId,r.rowId)}" title="Mở ma trận OPPM tại dòng này">Dòng ${r.rowNo} · ${esc(r.title)} ↗</a>`).join("")}</div>`;
+  if(t.projectId&&(oppmIdx.plans||{})[t.projectId])return `<div class="oppm-link"><span class="hint">Dự án có OPPM nhưng việc này chưa gắn vào dòng nào.</span><a href="${oppmUrl(t.projectId)}#chua-gan">Gắn trong OPPM ↗</a></div>`;
+  return "";
+}
 function renderDrawer(){
   const d=$("#drawer"), t=tasks.find(x=>x.id===sel);
   if(!t){d.hidden=true;$("#main").classList.remove("with-drawer");return;}
@@ -367,6 +385,7 @@ function renderDrawer(){
     <label>Ưu tiên<select id="d-pri">${[1,2,3].map(n=>`<option value="${n}" ${(t.priority||2)==n?"selected":""}>${["","Thấp","Vừa","Cao"][n]}</option>`).join("")}</select></label>
     <label>Hạn<input type="date" id="d-due" value="${esc(t.due||"")}"></label>
   </div>
+  ${oppmLinks(t)}
   <label>Mô tả / yêu cầu<textarea id="d-desc">${esc(t.desc||"")}</textarea></label>
   <div><div class="eyebrow">Kết quả agent trả về</div><div class="result">${t.result?esc(t.result):'<span class="hint">Chưa có. Agent sẽ ghi vào trường <span class="num">result</span>; link sản phẩm ở <span class="num">resultLink</span>.</span>'}</div>
   ${t.resultLink?`<div class="hint" style="margin-top:4px;overflow-wrap:anywhere">Sản phẩm: <a href="${esc(t.resultLink)}" target="_blank" rel="noopener">${esc(t.resultLink)}</a></div>`:""}</div>
@@ -454,6 +473,7 @@ function selectTab(name){
   tab=name;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===name));
   ["tasks","review","projects","usage"].forEach(s=>$("#sec-"+s).hidden=s!==name);try{localStorage.setItem("hv-tab",name)}catch{};renderAll();
 }
+function syncOppmNav(){const fp=$("#f-project")?.value||"";$("#oppm-nav").href=fp?oppmUrl(fp):"oppm.php";}
 function applyHash(){
   const h=decodeURIComponent(location.hash||"");
   if(h==="#duyet"){selectTab("review");window.scrollTo({top:0});return;}
@@ -464,6 +484,8 @@ function applyHash(){
     return;}
   m=h.match(/^#viec-([A-Za-z0-9_-]+)$/);
   if(m){selectTab("tasks");sel=m[1];renderBoard();renderDrawer();return;}
+  m=h.match(/^#du-an-([A-Za-z0-9_-]+)$/);
+  if(m){selectTab("tasks");const f=$("#f-project");if([...f.options].some(o=>o.value===m[1])){f.value=m[1];$("#f-done").checked=true;}renderBoard();syncOppmNav();return;}
 }
 
 function renderProjects(){
@@ -471,7 +493,7 @@ function renderProjects(){
   if(!projects.length){el.innerHTML=`<div class="empty"><b>Chưa có dự án.</b><span>Dự án gom nhiều việc; tiến độ tính theo số việc đã xong.</span></div>`;return;}
   el.innerHTML=projects.map(p=>{
     const ts=tasks.filter(t=>t.projectId===p.id), done=ts.filter(t=>t.status==="xong").length, pct=ts.length?Math.round(100*done/ts.length):0;
-    return `<div class="proj"><div><b>${esc(p.name)}</b> <a class="hint" href="oppm.php?p=${encodeURIComponent(p.id)}" title="Ma trận OPPM của dự án">OPPM ↗</a><div class="hint">${esc(GROUPS[p.group]||p.group||"")}${p.due?" · hạn <span class='num'>"+esc(p.due)+"</span>":""}${p.goal?" · "+esc(p.goal):""}</div></div>
+    return `<div class="proj"><div><b>${esc(p.name)}</b> <span class="oppm-link" style="display:inline-flex"><a href="${oppmUrl(p.id)}" title="Ma trận OPPM của dự án">${(oppmIdx.plans||{})[p.id]?"OPPM ↗":"+ Lập OPPM"}</a><a href="#du-an-${esc(p.id)}" title="Lọc bảng việc theo dự án này">Xem việc</a></span><div class="hint">${esc(GROUPS[p.group]||p.group||"")}${p.due?" · hạn <span class='num'>"+esc(p.due)+"</span>":""}${p.goal?" · "+esc(p.goal):""}</div></div>
       <div class="num" style="text-align:right">${done}/${ts.length}<div class="hint">${pct}%</div></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
   }).join("");
 }
@@ -511,8 +533,8 @@ async function write(ref,data,msg){ // ref = {action, method, qs}
 }
 async function refresh(){
   try{
-    const [t,p,u,b,ag]=await Promise.all([api("tasks","GET",null,{includeDone:"1"}),api("projects"),api("usage","GET",null,{days:40}),api("budgets"),api("agents").catch(()=>({}))]);
-    agents=ag.agents||[];hangDoi=ag.hang_doi||{};
+    const [t,p,u,b,ag,oi]=await Promise.all([api("tasks","GET",null,{includeDone:"1"}),api("projects"),api("usage","GET",null,{days:40}),api("budgets"),api("agents").catch(()=>({})),api("oppm_index").catch(()=>({plans:{},tasks:{}}))]);
+    agents=ag.agents||[];hangDoi=ag.hang_doi||{};oppmIdx={plans:oi.plans||{},tasks:oi.tasks||{}};
     tasks=t;projects=p;usage=u.days.map(d=>({id:d.day,...d}));budgets={...DEFAULT_BUDGETS,...b};
     projectOptions();renderAll();$("#conn").textContent="Cập nhật "+new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"});$("#conn").classList.remove("off");
   }catch(e){$("#conn").textContent=e.message;$("#conn").classList.add("off");}
@@ -539,7 +561,7 @@ function wire(){
     if(a==="detail"){location.hash="#viec-"+id;return;}
     if(a==="copy"){const u=permalink(id);try{await navigator.clipboard.writeText(u);toast("Đã chép link việc này")}catch{prompt("Chép link:",u)}return;}
   });
-  ["#f-who","#f-group","#f-project","#f-done"].forEach(s=>$(s).onchange=renderBoard);
+  ["#f-who","#f-group","#f-project","#f-done"].forEach(s=>$(s).onchange=()=>{renderBoard();syncOppmNav();});
   $("#board").addEventListener("click",async e=>{
     const g=e.target.closest("[data-gap]");if(g){e.stopPropagation();g.disabled=true;await giaoNgay(g.dataset.id,g.dataset.gap);return;}
     const h=e.target.closest("[data-gap-huy]");if(h){e.stopPropagation();try{await api("huy_giao_ngay","POST",{id:h.dataset.gapHuy});toast("Đã rút khỏi hàng chờ");await refresh();}catch(err){toast(err.message)}return;}
