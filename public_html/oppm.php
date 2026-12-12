@@ -101,10 +101,10 @@ dialog label.tk{display:flex;gap:8px;align-items:flex-start;padding:4px 0;border
   .grid2{break-inside:avoid}
 }
 </style></head><body>
-<div class="login" id="login" hidden><img class="mark" src="img/logo-sen.svg?v=20261008-logo" alt="Logo hoa sen đọng sương" width="96" height="96"><h2>Đăng nhập Hộp việc</h2><label class="hint">Mật khẩu<input type="password" id="pw" autocomplete="current-password" style="width:100%"></label><button class="primary" id="pw-go">Vào</button><div class="hint" id="pw-msg"></div></div>
+<div class="login" id="login" hidden><img class="mark" src="img/logo-sen.svg?v=20261212-logo" alt="Logo hoa sen đọng sương" width="96" height="96"><h2>Đăng nhập Hộp việc</h2><label class="hint">Mật khẩu<input type="password" id="pw" autocomplete="current-password" style="width:100%"></label><button class="primary" id="pw-go">Vào</button><div class="hint" id="pw-msg"></div></div>
 <div id="app" hidden>
 <header>
-  <a class="brand" href="./"><img src="img/logo-sen.svg?v=20261008-logo" alt="Logo hoa sen đọng sương" width="40" height="40"><span><b>OPPM</b><span class="hint"> · Hộp việc</span></span></a>
+  <a class="brand" href="./"><img src="img/logo-sen.svg?v=20261212-logo" alt="Logo hoa sen đọng sương" width="40" height="40"><span><b>OPPM</b><span class="hint"> · Hộp việc</span></span></a>
   <select id="proj" aria-label="Chọn dự án"></select>
   <span class="spacer"></span>
   <div class="tools">
