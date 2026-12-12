@@ -139,12 +139,12 @@ button.link{border:0;background:none;color:var(--accent);padding:2px 0;font-weig
 .rdone{font-size:13px;color:var(--muted);display:grid;gap:4px}
 .login{max-width:360px;margin:60px auto;display:grid;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px}
 </style></head><body>
-<div class="login" id="login" hidden><img class="mark" src="img/logo-sen.svg?v=20261008-logo" alt="Logo hoa sen đọng sương" width="96" height="96"><h2>Đăng nhập Hộp việc</h2><label>Mật khẩu<input type="password" id="pw" autocomplete="current-password"></label><button class="primary" id="pw-go">Vào</button><div class="hint" id="pw-msg"></div></div>
+<div class="login" id="login" hidden><img class="mark" src="img/logo-sen.svg?v=20261212-logo" alt="Logo hoa sen đọng sương" width="96" height="96"><h2>Đăng nhập Hộp việc</h2><label>Mật khẩu<input type="password" id="pw" autocomplete="current-password"></label><button class="primary" id="pw-go">Vào</button><div class="hint" id="pw-msg"></div></div>
 <div id="app">
 
 <header>
   <div class="brand">
-    <img src="img/logo-sen-nho.svg?v=20261008-logo" alt="" width="40" height="40">
+    <img src="img/logo-sen.svg?v=20261212-logo" alt="Logo hoa sen đọng sương" width="40" height="40">
     <div>
       <div class="eyebrow">Đội agent của Tuấn</div>
       <h1>Hộp việc</h1>
