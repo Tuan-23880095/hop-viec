@@ -93,6 +93,10 @@ try {
         case 'nhip_tim':
             if ($method !== 'POST' || !$viaKey) hv_json(['error'=>'Chỉ trạm máy nhà (X-Api-Key) mới gửi nhịp tim'], 403);
             hv_json(hv_nhip_tim((array)($body['agents'] ?? []), $actor));
+        case 'giam_sat':
+            if ($method === 'GET') hv_json(hv_giam_sat());
+            if ($method === 'POST') { if (!$viaKey) hv_json(['error'=>'Chỉ trạm máy nhà (X-Api-Key) mới gửi gói giám sát'], 403); hv_json(hv_giam_sat_gui((array)($body['goi'] ?? []), $actor)); }
+            break;
         case 'oppm':
             $pid = (string)($_GET['projectId'] ?? $body['projectId'] ?? '');
             if ($method === 'GET') hv_json(hv_oppm_get($pid));
@@ -106,7 +110,7 @@ try {
         case 'log':
             $st = hv_db()->prepare('SELECT * FROM log ORDER BY id DESC LIMIT ?'); $st->bindValue(1, min(500,(int)($_GET['limit'] ?? 100)), PDO::PARAM_INT); $st->execute();
             hv_json($st->fetchAll());
-        default: hv_json(['error' => 'action không hợp lệ', 'actions' => ['overview','tasks','task','projects','project','usage','budgets','suggest','review','gemini_test','settings','log','giao_ngay','huy_giao_ngay','agents','nhip_tim','oppm','oppm_index','oppm_link','login','logout','whoami']], 400);
+        default: hv_json(['error' => 'action không hợp lệ', 'actions' => ['overview','tasks','task','projects','project','usage','budgets','suggest','review','gemini_test','settings','log','giao_ngay','huy_giao_ngay','agents','nhip_tim','giam_sat','oppm','oppm_index','oppm_link','login','logout','whoami']], 400);
     }
     hv_json(['error' => 'Phương thức không hợp lệ'], 405);
 } catch (Throwable $e) {
