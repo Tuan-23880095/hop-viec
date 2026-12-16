@@ -71,6 +71,16 @@ File sản phẩm để trên Google Drive, ghi link vào `resultLink`. Tiêu ha
 - Dữ liệu nằm trong SQLite sẵn có (bảng `lenh_train`, hai khoá `train_*` trong `settings`).
 
 Kiểm tra tự động: `php tests/train_test.php` (cũng chạy trên mỗi pull request).
+## Tab Giám sát (máy nhà)
+
+Trạm đếm Ollama trên máy nhà (`~/.tieu-hao/tram_dem_ollama.pyw`, cổng 11434 → Ollama 11435) ghi **từng lượt gọi model** vào SQLite
+(`~/.tieu-hao/so-goi.sqlite3`: lúc gọi, model, agent, việc, token vào/ra, thời gian, mã lỗi) và cứ ~1 phút đẩy một gói tổng hợp lên Hộp việc
+bằng tool MCP `giam_sat_gui`. Tab **Giám sát** hiện: hôm nay (lượt, token, thời gian GPU, lỗi), bảng theo model / agent / ngày / việc (7 ngày)
+và 30 lượt gọi gần nhất. Quá 5 phút không có gói mới → báo mất kết nối máy nhà.
+
+- Ghi rõ ai gọi, việc nào: script gửi kèm header `X-Agent: tho-gpu` và `X-Viec: <id việc>` khi gọi Ollama.
+- Agent đọc để thanh tra: tool MCP `giam_sat` hoặc `GET api.php?action=giam_sat`.
+- Gói chỉ có số liệu (không có nội dung prompt hay câu trả lời).
 
 ## API nhanh
 
@@ -81,6 +91,7 @@ POST api.php?action=tasks         {"title":"…","who":"gemini","projectId":"…
 POST api.php?action=task&id=<id>  {"status":"cho_duyet","result":"…","usage":{"gemini_tokens":12000}}
 POST api.php?action=usage         {"claude_tokens":30000,"note":"phiên sáng"}      (cộng dồn vào hôm nay)
 POST api.php?action=suggest        {"text":"mô tả thô"}   → các trường gợi ý (cần Gemini key)
+GET  api.php?action=giam_sat     → gói giám sát mới nhất từ máy nhà
 GET  api.php?action=log
 ```
 

@@ -152,6 +152,12 @@ button.ok{background:var(--good);color:var(--panel);border-color:transparent;fon
 button.link{border:0;background:none;color:var(--accent);padding:2px 0;font-weight:600;font-size:12px;justify-self:start;text-align:left}
 .rdone{font-size:13px;color:var(--muted);display:grid;gap:4px}
 .login{max-width:360px;margin:60px auto;display:grid;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.gs-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.gs-kpi div{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:grid;gap:2px}
+.gs-kpi b{font-size:1.35rem;font-variant-numeric:tabular-nums}.gs-kpi span{font-size:.8rem;opacity:.75}
+.gs-kpi .xau b{color:#b42318}.gs-moi{font-size:.85rem;opacity:.8}.gs-moi.off{color:#b42318;opacity:1;font-weight:600}
+@media(min-width:900px){.gs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+tr.gs-loi td{background:rgba(180,35,24,.07)}
 </style></head><body>
 <div class="login" id="login" hidden><img class="mark" src="img/logo-sen.svg?v=20261212-logo" alt="Logo hoa sen đọng sương" width="96" height="96"><h2>Đăng nhập Hộp việc</h2><label>Mật khẩu<input type="password" id="pw" autocomplete="current-password"></label><button class="primary" id="pw-go">Vào</button><div class="hint" id="pw-msg"></div></div>
 <div id="app">
@@ -169,6 +175,7 @@ button.link{border:0;background:none;color:var(--accent);padding:2px 0;font-weig
     <button role="tab" aria-selected="false" data-tab="review" id="tab-review">Chờ duyệt<span class="badge" id="review-badge" hidden></span></button>
     <button role="tab" aria-selected="false" data-tab="projects" id="tab-projects">Dự án</button>
     <button role="tab" aria-selected="false" data-tab="usage" id="tab-usage">Tiêu hao</button>
+    <button role="tab" aria-selected="false" data-tab="giamsat" id="tab-giamsat">Giám sát</button>
     <button role="tab" aria-selected="false" data-tab="train" id="tab-train">Train</button>
   </nav>
   <a class="oppm-nav" id="oppm-nav" href="oppm.php" title="Ma trận OPPM của dự án">OPPM ↗</a>
@@ -249,6 +256,22 @@ button.link{border:0;background:none;color:var(--accent);padding:2px 0;font-weig
         <h2>Nhật ký ngày</h2>
         <div class="tablewrap"><table id="usageTable"></table></div>
       </div>
+    </div>
+  </section>
+
+  <section id="sec-giamsat" hidden>
+    <div class="usage-grid gs-grid">
+      <div class="panel" style="grid-column:1/-1">
+        <h2>Máy nhà — mô hình cục bộ hôm nay</h2>
+        <div class="gs-moi" id="gs-moi">Đang tải…</div>
+        <div class="gs-kpi" id="gs-kpi"></div>
+      </div>
+      <div class="panel"><h2>Theo model (7 ngày)</h2><div class="tablewrap"><table id="gs-model"></table></div></div>
+      <div class="panel"><h2>Theo agent (7 ngày)</h2><div class="tablewrap"><table id="gs-agent"></table></div>
+        <p class="hint">Agent và việc lấy từ header <span class="num">X-Agent</span>, <span class="num">X-Viec</span> mà script gửi kèm khi gọi Ollama.</p></div>
+      <div class="panel"><h2>Theo ngày</h2><div class="tablewrap"><table id="gs-ngay"></table></div></div>
+      <div class="panel"><h2>Theo việc trong Hộp việc</h2><div class="tablewrap"><table id="gs-viec"></table></div></div>
+      <div class="panel" style="grid-column:1/-1"><h2>Lượt gọi gần đây</h2><div class="tablewrap"><table id="gs-goi"></table></div></div>
     </div>
   </section>
 
@@ -482,7 +505,7 @@ async function reviewAct(id,decision){
 }
 function selectTab(name){
   tab=name;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===name));
-  ["tasks","review","projects","usage","train"].forEach(s=>$("#sec-"+s).hidden=s!==name);try{localStorage.setItem("hv-tab",name)}catch{};renderAll();if(name==="train"&&!$("#app").hidden)loadTrain();
+  ["tasks","review","projects","usage","giamsat","train"].forEach(s=>$("#sec-"+s).hidden=s!==name);try{localStorage.setItem("hv-tab",name)}catch{};renderAll();if(name==="train"&&!$("#app").hidden)loadTrain();
 }
 function syncOppmNav(){const fp=$("#f-project")?.value||"";$("#oppm-nav").href=fp?oppmUrl(fp):"oppm.php";}
 function applyHash(){
@@ -530,6 +553,27 @@ function renderUsage(){
   USAGE_KEYS.forEach(k=>{const i=$("#u-"+k);if(i&&document.activeElement!==i)i.value=t[k]||""});
   if(document.activeElement!==$("#u-note"))$("#u-note").value=t.note||"";
 }
+
+// ---------- Giám sát máy nhà (gói do trạm đếm Ollama đẩy lên ~1 phút/lần) ----------
+let giamSat=null;
+const gsN=v=>v==null?"–":fmt(v), gsGiay=s=>{s=+s||0;return s>=3600?(s/3600).toFixed(1)+" giờ":s>=60?Math.round(s/60)+" phút":s.toFixed(1)+" giây"};
+function gsBang(id,rows,ten){
+  $(id).innerHTML=`<tr><th>${ten}</th><th class="r">Lượt</th><th class="r">Token vào</th><th class="r">Token ra</th><th class="r">Thời gian</th><th class="r">Token/giây</th><th class="r">Lỗi</th></tr>`+
+    ((rows||[]).map(r=>`<tr class="${r.loi?"gs-loi":""}"><td>${esc(r.khoa||"(trống)")}</td><td class="r num">${gsN(r.luot)}</td><td class="r num">${gsN(r.vao)}</td><td class="r num">${gsN(r.ra)}</td><td class="r num">${gsGiay(r.giay)}</td><td class="r num">${r.toc==null?"–":r.toc}</td><td class="r num">${gsN(r.loi)}</td></tr>`).join("")||`<tr><td colspan="7" class="hint">Chưa có dữ liệu.</td></tr>`);
+}
+function renderGiamSat(){
+  const g=giamSat||{}, goi=g.goi||{}, d=goi.dem||{}, th=goi.tong_hop||{};
+  const moi=$("#gs-moi");
+  if(!g.goi){moi.textContent="Chưa nhận gói giám sát nào từ máy nhà.";moi.classList.add("off");}
+  else{moi.textContent=(g.matKetNoi?"⚠ Mất kết nối máy nhà — ":"")+"Gói mới nhất: "+fmtWhen(g.luc)+" ("+gsGiay(g.tuoi)+" trước)";moi.classList.toggle("off",!!g.matKetNoi);}
+  const hn=(th.theo_ngay||[]).find(r=>r.khoa===(d.ngay||new Date().toLocaleDateString("sv-SE")))||{};
+  $("#gs-kpi").innerHTML=[["Đang sinh chữ",d.dang?d.dang+" việc · "+(d.toc||0)+" tok/s":"rảnh"],["Lượt gọi",gsN(d.luot)],["Token ra",gsN(d.ra)],["Token vào",gsN(d.vao)],
+    ["Thời gian GPU",gsGiay(hn.giay)],["Lỗi",gsN(hn.loi||0),hn.loi?"xau":""]].map(([a,b,c])=>`<div class="${c||""}"><b>${b}</b><span>${a}</span></div>`).join("");
+  gsBang("#gs-model",th.theo_model,"Model");gsBang("#gs-agent",th.theo_agent,"Agent");gsBang("#gs-ngay",th.theo_ngay,"Ngày");gsBang("#gs-viec",th.theo_viec,"Việc");
+  $("#gs-goi").innerHTML=`<tr><th>Lúc</th><th>Model</th><th>Agent</th><th>Việc</th><th class="r">Vào</th><th class="r">Ra</th><th class="r">Giây</th><th>Kết quả</th></tr>`+
+    ((goi.gan_day||[]).map(r=>{const loi=r.ma!==200||r.loi;return`<tr class="${loi?"gs-loi":""}"><td class="num">${esc((r.bat_dau||"").slice(5,16))}</td><td>${esc(r.model)}</td><td>${esc(r.agent||"–")}</td><td>${esc(r.viec||"")}</td><td class="r num">${gsN(r.vao)}</td><td class="r num">${gsN(r.ra)}</td><td class="r num">${r.giay}</td><td>${loi?esc((r.ma!==200?r.ma+" ":"")+(r.loi||"")):"ok"}</td></tr>`}).join("")||`<tr><td colspan="8" class="hint">Chưa có lượt gọi.</td></tr>`);
+}
+async function loadGiamSat(){try{giamSat=await api("giam_sat");}catch(e){giamSat={err:e.message}}renderGiamSat();}
 
 async function api(action,method="GET",body=null,qs={}){
   const u=new URL("api.php",location.href);u.searchParams.set("action",action);Object.entries(qs).forEach(([k,v])=>v!==""&&v!=null&&u.searchParams.set(k,v));
@@ -588,7 +632,7 @@ async function refresh(){
 function showLogin(){$("#login").hidden=false;$("#app").hidden=true;}
 function setRO(){document.querySelectorAll("button.primary,#d-del").forEach(b=>b.disabled=true);$("#conn").textContent="Chỉ xem (không có quyền ghi)";$("#conn").classList.add("off")}
 
-function renderAll(){renderStrip();renderAgents();if(tab==="tasks"){renderBoard();renderDrawer()}else{$("#drawer").hidden=true;$("#main").classList.remove("with-drawer")}if(tab==="review")renderReview();if(tab==="projects")renderProjects();if(tab==="usage")renderUsage();if(tab==="train")renderTrain();}
+function renderAll(){renderStrip();renderAgents();if(tab==="tasks"){renderBoard();renderDrawer()}else{$("#drawer").hidden=true;$("#main").classList.remove("with-drawer")}if(tab==="review")renderReview();if(tab==="projects")renderProjects();if(tab==="usage")renderUsage();if(tab==="giamsat")loadGiamSat();if(tab==="train")renderTrain();}
 
 function wire(){
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{selectTab(b.dataset.tab);history.replaceState(null,"",location.pathname+({review:"#duyet",train:"#train"}[b.dataset.tab]||""))});
