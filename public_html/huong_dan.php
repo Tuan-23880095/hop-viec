@@ -204,4 +204,57 @@ return [
         'nguon' => 'https://github.com/Tuan-23880095/hop-viec (README.md)',
         'cap_nhat' => '2026-12-16',
     ],
+    [
+        'id' => 'du-phong-thu-cong',
+        'ten' => 'Quy trình thủ công khi Claude và Antigravity hết hạn mức',
+        'nhom' => 'web',
+        'dung_de' => 'Giữ hệ thống chạy khi cả Claude lẫn Antigravity hết hạn mức: thầy giao thẳng cho Ba Sáu (GPU máy nhà), có phản biện, kiểm chéo bằng mô hình khác họ, rồi thầy duyệt hoặc trả lại — không việc nào nằm chờ.',
+        'mo' => [
+            ['Bảng "Quy trình thủ công" ở đầu tab Bàn làm việc', 'https://hopviec.diemdanhsv.com/'],
+            ['Duyệt kết quả', 'https://hopviec.diemdanhsv.com/#duyet'],
+        ],
+        'bam' => [],
+        'buoc' => [
+            'Mở tab Bàn làm việc. Dòng trạng thái báo Claude / Anti / Ba Sáu; khi Claude và Anti đều hết hạn mức (hoặc chưa đăng nhập) dòng chuyển đỏ "nên dùng quy trình thủ công".',
+            'Việc mới: điền Tên việc và Yêu cầu đầy đủ, tick "Hội đồng phản biện (Mega)" nếu cần soát kỹ, tick "Xuất A4 HTML" nếu cần bản in, bấm ⚡ Giao Ba Sáu làm ngay.',
+            'Việc cũ đang chờ Claude/Anti: bấm "Chuyển … việc đang chờ của Claude/Anti sang Ba Sáu" — các việc được chuyển và giao ngay, mô tả ghi rõ [Dự phòng].',
+            'Theo dõi ở thẻ Ba Sáu (đầu trang) và tab Giám sát. Việc [GPU] tự qua Ba Sáu tự kiểm; nếu Anti và Claude Code đều không kiểm cuối được thì gemma4:26b kiểm chéo, kết quả nộp Chờ duyệt có nhãn [DỰ PHÒNG].',
+            'Đề trắc nghiệm: dán đề + đáp án vào ô "Kiểm đáp án" cùng tab để hai mô hình tự giải độc lập và so từng câu.',
+            'Duyệt ở tab Chờ duyệt. Chưa đạt thì Trả lại kèm ghi chú cụ thể: Ba Sáu tự làm lại theo ghi chú, lặp đến khi đạt. Khi Claude có hạn mức lại, có thể bấm ⚡ Claude để Claude soát lại các việc [DỰ PHÒNG].',
+        ],
+        'loi' => [
+            ['Ba Sáu báo "Mất kết nối máy nhà"', 'Máy nhà tắt/ngủ hoặc trạm giao ngay chưa chạy. Bật máy, đăng nhập Windows, chờ 1 phút.'],
+            ['Ba Sáu không nhận việc khi thầy đang chơi Dota 2', 'Thợ GPU tự tạm dừng khi dota2.exe chạy; thoát game là nhận tiếp.'],
+            ['Kết quả có chữ lạ [?] hoặc chỗ [CẦN KIỂM]', 'Mô hình cục bộ còn sót; trả lại kèm ghi chú hoặc sửa tay rồi duyệt.'],
+        ],
+        'nguon' => 'D:\\GPU-work\\tho-gpu\\QUY-TRINH.md; Project chat-claude-anti: claude/huong-dan/du-phong-thu-cong.md',
+        'cap_nhat' => '2026-12-17',
+    ],
+    [
+        'id' => 'giam-sat-langfuse',
+        'ten' => 'Giám sát mô hình cục bộ (tab Giám sát, sổ gọi, Langfuse)',
+        'nhom' => 'may-nha',
+        'dung_de' => 'Xem mọi lượt gọi Ollama trên máy nhà: ai gọi (tên script), việc nào, model, token, thời gian, lỗi; Langfuse lưu thêm nội dung hỏi/đáp để thanh tra, chấm điểm.',
+        'mo' => [
+            ['Tab Giám sát trên Hộp việc (số liệu, cập nhật mỗi phút)', 'https://hopviec.diemdanhsv.com/'],
+            ['Sổ gọi ngay trên máy nhà', 'http://127.0.0.1:11499/bang'],
+            ['Langfuse trên máy nhà (đăng nhập dqtuan@hcmus.edu.vn, mật khẩu trong D:\\lf\\langfuse\\.env)', 'http://localhost:3100'],
+        ],
+        'bam' => [
+            ['D:\\lf\\langfuse\\TAT-LANGFUSE.bat', 'Bấm trước khi chơi game: giải phóng 8–16 GB RAM. Dữ liệu vẫn giữ. Langfuse tự bật lại mỗi khi Docker Desktop khởi động.'],
+            ['D:\\lf\\langfuse\\BAT-LANGFUSE.bat', 'Bật lại Langfuse và mở trang 3100.'],
+        ],
+        'buoc' => [
+            'Tab Giám sát: bảng theo model / agent / ngày / việc trong 7 ngày và 30 lượt gần nhất; quá 5 phút không có gói mới thì báo mất kết nối máy nhà.',
+            'Cột agent tự lấy tên script đang gọi Ollama (vd tho-gpu, ban-lam-viec, chay_gepa); script muốn ghi rõ hơn thì gửi header X-Agent và X-Viec.',
+            'Langfuse: mỗi lượt gọi là một trace; phiên (session) = mã việc Hộp việc, nên lọc theo việc để xem toàn bộ hỏi/đáp của việc đó.',
+            'Lần đầu đăng nhập Langfuse nên đổi mật khẩu (Settings của tài khoản).',
+        ],
+        'loi' => [
+            ['Tab Giám sát báo mất kết nối', 'Trạm đếm Ollama trên máy nhà không chạy: chạy lại lối tắt "Tram dem Ollama" trong shell:startup hoặc khởi động lại máy.'],
+            ['Langfuse không mở được trang 3100', 'Docker Desktop chưa chạy hoặc Langfuse đã tắt: mở Docker Desktop rồi bấm BAT-LANGFUSE.bat.'],
+        ],
+        'nguon' => 'Project chat-claude-anti: claude/so-tay-dieu-hanh.md (việc 9, 11); mã trạm: C:\\Users\\Quoc_\\.tieu-hao\\tram_dem_ollama.pyw',
+        'cap_nhat' => '2026-12-17',
+    ],
 ];

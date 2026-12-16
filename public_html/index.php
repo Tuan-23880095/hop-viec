@@ -297,6 +297,19 @@ tr.gs-loi td{background:rgba(180,35,24,.07)}
       </div>
       <p class="hint" style="margin:0">Yêu cầu gửi qua Hộp việc; trạm chuyển tiếp trên PC lấy về chạy bằng mô hình cục bộ rồi gửi kết quả lên dần. Không cần VPN. Cố vấn Claude/Anti và khoá API chỉ dùng ở bản đầy đủ.</p>
     </div>
+        <div class="panel" id="dp-panel" style="margin-bottom:12px">
+      <div class="ban-ctl" style="justify-content:space-between"><h2 style="margin:0">Quy trình thủ công (dự phòng khi Claude/Anti hết hạn mức)</h2><span class="ban-tram" id="dp-trang-thai"></span></div>
+      <ol class="hint" style="margin:0;padding-left:18px">
+        <li><b>Giao cho GPU</b> bằng form dưới: Ba Sáu (qwen3.6:27b) soạn trọn trên máy nhà, không tốn hạn mức.</li>
+        <li><b>Phản biện</b> (tuỳ chọn): Hội đồng MetaGPT–CrewAI–ChatDev duyệt 2 vòng, Ba Sáu tự sửa theo phản biện.</li>
+        <li><b>Kiểm chéo</b>: việc [GPU] tự được gemma4:26b (khác họ mô hình) kiểm khi Claude/Anti không kiểm được; câu hỏi trắc nghiệm thì dán vào ô "Kiểm đáp án" ở dưới.</li>
+        <li><b>Duyệt</b> ở tab Chờ duyệt. Chưa đạt thì <b>Trả lại kèm ghi chú</b>: Ba Sáu tự làm lại theo ghi chú, lặp đến khi đạt.</li>
+      </ol>
+      <div class="ban-ctl"><input id="dp-ten" placeholder="Tên việc" style="flex:1;min-width:200px"><select id="dp-uu"><option value="3">Ưu tiên cao</option><option value="2" selected>Vừa</option><option value="1">Thấp</option></select></div>
+      <textarea id="dp-yc" placeholder="Yêu cầu đầy đủ: sản phẩm gì, cho ai, độ dài, tiêu chí đạt…" style="min-height:60px;width:100%"></textarea>
+      <div class="ban-ctl"><label><input type="checkbox" id="dp-mega">Hội đồng phản biện (Mega)</label><label><input type="checkbox" id="dp-html">Xuất A4 HTML</label>
+        <button class="primary" id="dp-giao">⚡ Giao Ba Sáu làm ngay</button><button id="dp-chuyen" title="Chuyển các việc đang chờ của Claude/Antigravity sang Ba Sáu và giao ngay">Chuyển việc của Claude/Anti sang Ba Sáu</button></div>
+    </div>
     <div class="ban-grid">
       <div class="panel">
         <h2>Chat với mô hình cục bộ</h2>
@@ -631,6 +644,40 @@ function renderUsage(){
   if(document.activeElement!==$("#u-note"))$("#u-note").value=t.note||"";
 }
 
+// ---------- Quy trình thủ công (dự phòng khi Claude/Anti hết hạn mức) ----------
+const DP_XAU=["het_han_muc","chua_dang_nhap","loi","mat_ket_noi","chua_ket_noi","tam_dung"];
+function dpCho(){return tasks.filter(t=>["claude","antigravity"].includes(t.who)&&t.status==="moi")}
+function dpVe(){
+  const el=$("#dp-trang-thai");if(!el)return;
+  const a=w=>(agents.find(x=>x.who===w)||{}).state||"chua_ket_noi", nhan=s=>(AGST[s]||[s])[0];
+  const c=a("claude"),g=a("antigravity"),b=a("ba-sau"),ca2=DP_XAU.includes(c)&&DP_XAU.includes(g);
+  el.textContent=`Claude: ${nhan(c)} · Anti: ${nhan(g)} · Ba Sáu: ${nhan(b)}`+(ca2?" — nên dùng quy trình thủ công":"");
+  el.classList.toggle("off",ca2);
+  const n=dpCho().length,bt=$("#dp-chuyen");bt.textContent=`Chuyển ${n} việc đang chờ của Claude/Anti sang Ba Sáu`;bt.disabled=!n;
+}
+async function dpGiao(){
+  const ten=$("#dp-ten").value.trim(),yc=$("#dp-yc").value.trim();if(!ten||!yc){toast("Nhập tên việc và yêu cầu");return;}
+  const them=[$("#dp-mega").checked?"mega: nhờ Hội đồng MetaGPT–CrewAI–ChatDev phản biện 2 vòng":"",$("#dp-html").checked?"html: xuất bản A4 HTML":""].filter(Boolean);
+  $("#dp-giao").disabled=true;
+  try{
+    const t=await api("tasks","POST",{title:ten,who:"ba-sau",priority:+$("#dp-uu").value,
+      desc:yc+(them.length?"\n\nYêu cầu thêm: "+them.join("; ")+".":"")+"\n\n[Quy trình thủ công] Tuấn giao trực tiếp cho Ba Sáu từ tab Bàn làm việc."});
+    await api("giao_ngay","POST",{id:t.id,who:"ba-sau"});
+    toast("Đã giao Ba Sáu — xem tiến độ ở thẻ Ba Sáu, kết quả về tab Chờ duyệt");$("#dp-ten").value="";$("#dp-yc").value="";await refresh();
+  }catch(e){toast("Giao thất bại: "+e.message)}
+  $("#dp-giao").disabled=false;
+}
+async function dpChuyen(){
+  const ds=dpCho();if(!ds.length)return;
+  if(!confirm(`Chuyển ${ds.length} việc đang chờ của Claude/Anti sang Ba Sáu (GPU) và giao ngay?`))return;
+  const luc=new Date().toLocaleString("vi-VN",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"});let ok=0;
+  for(const t of ds){
+    try{await api("task","POST",{who:"ba-sau",desc:(t.desc||"")+`\n\n[Dự phòng ${luc}] Chuyển từ ${t.who} sang Ba Sáu vì Claude/Anti không chạy được.`},{id:t.id});
+      await api("giao_ngay","POST",{id:t.id,who:"ba-sau"});ok++;}catch(e){}
+  }
+  toast(`Đã chuyển ${ok}/${ds.length} việc sang Ba Sáu`);await refresh();
+}
+
 // ---------- Bàn làm việc từ xa (yêu cầu đi qua Hộp việc; trạm chuyển tiếp trên PC chạy rồi trả kết quả) ----------
 let banDaMo=false, banChat=[], banDangChay=null;
 try{banChat=JSON.parse(localStorage.getItem("hv-ban-chat")||"[]")}catch{banChat=[]}
@@ -745,7 +792,7 @@ async function banKhoiDong(){
   }catch(e){}
   doiDs();
 }
-function renderBan(){if(!banDaMo){banDaMo=true;banKhoiDong();}else banTram();}
+function renderBan(){dpVe();if(!banDaMo){banDaMo=true;$("#dp-giao").onclick=dpGiao;$("#dp-chuyen").onclick=dpChuyen;banKhoiDong();}else banTram();}
 
 // ---------- Giám sát máy nhà (gói do trạm đếm Ollama đẩy lên ~1 phút/lần) ----------
 let giamSat=null;
