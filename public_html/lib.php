@@ -631,3 +631,22 @@ function hv_oppm_index(): array {
     }
     return ['plans' => (object)$plans, 'tasks' => (object)$tasks];
 }
+
+// ---------- Giám sát: sổ gọi model trên máy nhà (trạm đếm Ollama đẩy lên ~1 phút/lần) ----------
+const HV_GIAM_SAT_KHOA = ['dem', 'tong_hop', 'gan_day', 'may'];
+function hv_giam_sat_gui(array $goi, string $actor): array {
+    $goi = array_intersect_key($goi, array_flip(HV_GIAM_SAT_KHOA));
+    $j = json_encode($goi, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if ($j === false || strlen($j) > 500000) throw new RuntimeException('Gói giám sát quá lớn hoặc hỏng');
+    hv_set_setting('giam_sat', $j);
+    hv_set_setting('giam_sat_luc', hv_now());
+    hv_set_setting('giam_sat_tu', mb_substr($actor, 0, 40));
+    return ['ok' => true, 'luc' => hv_now()];
+}
+/** Gói giám sát mới nhất; mất kết nối khi quá 5 phút không nhận gói mới. */
+function hv_giam_sat(): array {
+    $j = hv_setting('giam_sat'); $luc = hv_setting('giam_sat_luc');
+    $tuoi = $luc !== '' ? time() - strtotime($luc) : null;
+    return ['goi' => $j !== '' ? json_decode($j, true) : null, 'luc' => $luc, 'tuoi' => $tuoi,
+            'tu' => hv_setting('giam_sat_tu'), 'matKetNoi' => $tuoi === null || $tuoi > 300];
+}
