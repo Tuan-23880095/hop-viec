@@ -13,7 +13,7 @@ function goi(string $u, ?array $b = null, array $h = [], bool $cookie = true): a
     if ($b !== null) curl_setopt($c, CURLOPT_POSTFIELDS, json_encode($b));
     $r = (string)curl_exec($c); $ma = curl_getinfo($c, CURLINFO_HTTP_CODE); curl_close($c); return [$ma, json_decode($r, true), $r];
 }
-function dung(string $ten, bool $ok, mixed $thay = null): void { global $hong; echo ($ok ? 'ok    ' : 'HỎNG  ') . $ten . ($ok ? '' : ' → ' . json_encode($thay, JSON_UNESCAPED_UNICODE)) . "\n"; if (!$ok) $hong++; }
+function dung(string $ten, bool $ok, mixed $thay = null): void { global $hong; echo ($ok ? 'ok    ' : 'HỎNG  ') . $ten . ($ok ? '' : ' → ' . json_encode($thay, JSON_UNESCAPED_UNICODE)) . "\n"; if (!$ok) { $hong++; if (getenv('GITHUB_ACTIONS')) echo '::error title=' . $ten . '::' . str_replace(["\r","\n"], ' ', mb_substr((string)json_encode($thay, JSON_UNESCAPED_UNICODE), 0, 600)) . "\n"; } }
 file_put_contents("$dir/config.php", "<?php return ['ui_password'=>'mat-khau-thu','api_key'=>'khoa-thu','mcp_token'=>'mathu'];");
 function tram(array $tt, array $kq = [], string $actor = 'tram-train'): array {
     $r = goi('mcp.php?token=mathu', ['jsonrpc'=>'2.0','id'=>1,'method'=>'tools/call','params'=>['name'=>'tram_train','arguments'=>['actor'=>$actor,'trang_thai'=>$tt,'ket_qua'=>$kq]]], [], false)[1]['result'] ?? [];
@@ -40,7 +40,7 @@ tram($tt, [['id' => $l[0]['id'], 'ok' => true, 'thong_bao' => 'Nối từ bướ
 $r = goi('api.php?action=train')[1]['lenh'][0]; dung('trang thấy kết quả', $r['trang_thai'] === 'xong' && $r['ket_qua'] === 'Nối từ bước 21', $r);
 goi('api.php?action=train', ['lenh'=>'tat_ollama','viec'=>'thu']); db()->exec("UPDATE lenh_train SET tao_luc = tao_luc - 200 WHERE trang_thai='cho'");
 dung('lệnh để lâu không được giao nữa', tram($tt)['d']['lenh'] === []);
-dung('lệnh để lâu ghi là hết hạn', goi('api.php?action=train')[1]['lenh'][0]['trang_thai'] === 'het_han');
+$r = array_column(goi('api.php?action=train')[1]['lenh'], 'trang_thai', 'lenh'); dung('lệnh để lâu ghi là hết hạn', ($r['tat_ollama'] ?? '') === 'het_han', $r); // lệnh bị lùi giờ nên không còn đứng đầu
 db()->exec("UPDATE settings SET value = json_set(value,'$.luc', strftime('%s','now') - 200) WHERE key='train_tram'");
 dung('mất nhịp thì báo máy chưa kết nối', goi('api.php?action=train')[1]['ket_noi'] === false);
 dung('việc cũ của trang vẫn chạy', goi('api.php?action=overview')[0] === 200 && goi('index.php')[0] === 200);
