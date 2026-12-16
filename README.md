@@ -82,6 +82,20 @@ và 30 lượt gọi gần nhất. Quá 5 phút không có gói mới → báo m
 - Agent đọc để thanh tra: tool MCP `giam_sat` hoặc `GET api.php?action=giam_sat`.
 - Gói chỉ có số liệu (không có nội dung prompt hay câu trả lời).
 
+## Tab Bàn làm việc (đội agent trên máy nhà, không cần VPN)
+
+Bàn làm việc gốc là app FastAPI chạy trên PC (`D:\2026-12-Mohinh24 GPU\giao-dien-agent`, cổng 8766). Tab này đưa 4 chức năng lên web:
+chat mô hình cục bộ (kèm tìm web, Bộ não thứ hai, NotebookLM), giao việc đội agent CrewAI, kiểm đáp án bằng 2 mô hình, xem việc của đội.
+
+```
+Trình duyệt ─► api.php ban_gui ─► bảng ban_yc (SQLite Hostinger) ◄─ MCP ban_lay / ban_tra ─► tram_ban.py (PC) ─► Bàn làm việc 127.0.0.1:8766
+```
+
+- PC chỉ kết nối **ra ngoài** (không mở cổng). Trạm hỏi việc mỗi ~1,5 giây khi tab đang mở, ~15 giây khi không ai mở.
+- Trạm chỉ chạy các loại trong danh sách cố định (`HV_BAN_LOAI` ở lib.php, `LOAI` ở tram_ban.py). Cố vấn Claude/Anti và khoá API **không** mở ra web.
+- Trạm gọi Bàn làm việc kèm header `X-Tram-Ban` (khoá trong `viec/tram-ban.khoa` trên PC); `bao_mat.py` chỉ nhận khoá này từ 127.0.0.1.
+- Yêu cầu chờ quá 10 phút không được nhận → báo lỗi; dữ liệu giữ 7 ngày. Nút **Mở bàn đầy đủ ↗** mở bản gốc qua NordVPN Meshnet.
+
 ## API nhanh
 
 ```
@@ -91,6 +105,7 @@ POST api.php?action=tasks         {"title":"…","who":"gemini","projectId":"…
 POST api.php?action=task&id=<id>  {"status":"cho_duyet","result":"…","usage":{"gemini_tokens":12000}}
 POST api.php?action=usage         {"claude_tokens":30000,"note":"phiên sáng"}      (cộng dồn vào hôm nay)
 POST api.php?action=suggest        {"text":"mô tả thô"}   → các trường gợi ý (cần Gemini key)
+POST api.php?action=ban_gui      {"loai":"chat","thamSo":{...}}  → {id}; GET ban_xem&id=… để theo dõi
 GET  api.php?action=giam_sat     → gói giám sát mới nhất từ máy nhà
 GET  api.php?action=log
 ```
