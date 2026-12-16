@@ -117,6 +117,8 @@ try {
             if ($method === 'GET') hv_json(hv_oppm_get($pid));
             if ($method === 'POST') hv_json(hv_oppm_set($pid, (array)($body['plan'] ?? []), $actor));
             break;
+        case 'huong_dan': // trang Hướng dẫn chung (dữ liệu trong huong_dan.php)
+            hv_json(require __DIR__ . '/huong_dan.php');
         case 'oppm_index':
             hv_json(hv_oppm_index());
         case 'oppm_link':
@@ -125,7 +127,7 @@ try {
         case 'log':
             $st = hv_db()->prepare('SELECT * FROM log ORDER BY id DESC LIMIT ?'); $st->bindValue(1, min(500,(int)($_GET['limit'] ?? 100)), PDO::PARAM_INT); $st->execute();
             hv_json($st->fetchAll());
-        default: hv_json(['error' => 'action không hợp lệ', 'actions' => ['overview','tasks','task','projects','project','usage','budgets','suggest','review','gemini_test','settings','log','giao_ngay','huy_giao_ngay','agents','nhip_tim','giam_sat','ban_gui','ban_xem','ban_huy','ban_tram','train','oppm','oppm_index','oppm_link','login','logout','whoami']], 400);
+        default: hv_json(['error' => 'action không hợp lệ', 'actions' => ['overview','tasks','task','projects','project','usage','budgets','suggest','review','gemini_test','settings','log','giao_ngay','huy_giao_ngay','agents','nhip_tim','giam_sat','ban_gui','ban_xem','ban_huy','ban_tram','train','huong_dan','oppm','oppm_index','oppm_link','login','logout','whoami']], 400);
     }
     hv_json(['error' => 'Phương thức không hợp lệ'], 405);
 } catch (Throwable $e) {

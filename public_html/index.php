@@ -128,6 +128,17 @@ td.r,th.r{text-align:right}
 .trnut button{min-height:38px}
 .trnut button:disabled{opacity:.5;cursor:default}
 .who-claude{--who:var(--c-claude)}.who-gemini{--who:var(--c-gemini)}.who-notebooklm{--who:var(--c-notebooklm)}.who-antigravity{--who:var(--c-antigravity)}.who-spark{--who:var(--c-spark)}.who-ba-sau{--who:var(--c-ba-sau)}.who-co-van{--who:var(--c-co-van)}.who-tuan{--who:var(--c-tuan)}
+.hdtim{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px}.hdtim input{flex:1 1 260px;max-width:480px}
+#hd-box{display:grid;gap:10px;max-width:960px}
+.hd{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:0}
+.hd>summary{cursor:pointer;padding:12px 14px;display:grid;gap:2px;list-style:none}.hd>summary::-webkit-details-marker{display:none}
+.hd>summary b{font-size:15px}.hd>summary b::before{content:"▸ ";color:var(--muted)}.hd[open]>summary b::before{content:"▾ "}
+.hd .than{padding:0 14px 14px;display:grid;gap:10px}
+.hd h4{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.hd ul,.hd ol{margin:4px 0 0;padding-left:20px;display:grid;gap:4px;font-size:14px}
+.hd code{font-family:var(--font-num);background:var(--panel-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere;cursor:copy}
+.hd a{overflow-wrap:anywhere;color:var(--accent)}
+.hd.flash{border-color:var(--accent)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 body{margin:0}img{max-width:100%}[hidden]{display:none!important}
 .tabs .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:var(--warn);color:var(--panel);font-size:11px;font-weight:700;text-align:center}
@@ -190,6 +201,7 @@ tr.gs-loi td{background:rgba(180,35,24,.07)}
     <button role="tab" aria-selected="false" data-tab="ban" id="tab-ban">Bàn làm việc</button>
     <button role="tab" aria-selected="false" data-tab="giamsat" id="tab-giamsat">Giám sát</button>
     <button role="tab" aria-selected="false" data-tab="train" id="tab-train">Train</button>
+    <button role="tab" aria-selected="false" data-tab="huongdan" id="tab-huongdan">Hướng dẫn</button>
   </nav>
   <a class="oppm-nav" id="oppm-nav" href="oppm.php" title="Ma trận OPPM của dự án">OPPM ↗</a>
   <div class="spacer"></div>
@@ -248,6 +260,10 @@ tr.gs-loi td{background:rgba(180,35,24,.07)}
   </section>
 
   <section id="sec-train" hidden><div id="train-box" aria-live="polite"></div></section>
+  <section id="sec-huongdan" hidden>
+    <div class="hdtim"><input type="search" id="hd-tim" placeholder="Tìm: train, điện thoại, .bat, 8766…" aria-label="Tìm trong hướng dẫn"><span class="hint">Mỗi công cụ một mục. Bấm vào địa chỉ hoặc đường dẫn để chép.</span></div>
+    <div id="hd-box"></div>
+  </section>
 
   <section id="sec-usage" hidden>
     <div class="usage-grid">
@@ -565,12 +581,13 @@ async function reviewAct(id,decision){
 }
 function selectTab(name){
   tab=name;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===name));
-  ["tasks","review","projects","usage","ban","giamsat","train"].forEach(s=>$("#sec-"+s).hidden=s!==name);try{localStorage.setItem("hv-tab",name)}catch{};renderAll();if(name==="train"&&!$("#app").hidden)loadTrain();
+  ["tasks","review","projects","usage","ban","giamsat","train","huongdan"].forEach(s=>$("#sec-"+s).hidden=s!==name);try{localStorage.setItem("hv-tab",name)}catch{};renderAll();if(name==="train"&&!$("#app").hidden)loadTrain();if(name==="huongdan"&&huongDan)renderHuongDan();
 }
 function syncOppmNav(){const fp=$("#f-project")?.value||"";$("#oppm-nav").href=fp?oppmUrl(fp):"oppm.php";}
 function applyHash(){
   const h=decodeURIComponent(location.hash||"");
   if(h==="#train"){selectTab("train");return;}
+  if(h==="#huong-dan"||h.startsWith("#huong-dan-")){hdMo=h.slice(11);selectTab("huongdan");return;}
   if(h==="#duyet"){selectTab("review");window.scrollTo({top:0});return;}
   let m=h.match(/^#duyet-([A-Za-z0-9_-]+)$/);
   if(m){selectTab("review");flashId=m[1];renderReview();const c=document.getElementById("duyet-"+m[1]);
@@ -797,6 +814,30 @@ async function trainLenh(lenh,viec){
   renderTrain();
 }
 
+// ---------- Tab Hướng dẫn: cách dùng mọi công cụ (dữ liệu ở huong_dan.php) ----------
+const HDNHOM={web:"Trên web","may-nha":"Trên máy nhà","dien-thoai":"Từ điện thoại","nen-tang":"Nền tảng chạy ngầm"};
+let huongDan=null, hdMo="", hdDangTai=null;
+async function loadHuongDan(){if($("#app").hidden)return;if(!huongDan)hdDangTai=hdDangTai||api("huong_dan").catch(e=>({loi:e.message}));if(hdDangTai){const d=await hdDangTai;if(!huongDan)huongDan=d;hdDangTai=null;}if(huongDan.loi){const l=huongDan;huongDan=null;renderHuongDan(l);return;}renderHuongDan();}
+function hdLink(x){return /^https?:\/\//.test(x)?`<a href="${esc(x)}" target="_blank" rel="noopener">${esc(x)}</a>`:`<code title="Bấm để chép">${esc(x)}</code>`;}
+function renderHuongDan(loi){
+  const el=$("#hd-box"); if(!el)return;
+  if(loi){el.innerHTML=`<div class="empty"><b>Không đọc được hướng dẫn</b><span>${esc(loi.loi)}</span></div>`;return;}
+  if(!huongDan){el.innerHTML='<div class="hint">Đang tải…</div>';return;}
+  const dangMo=new Set([...el.querySelectorAll("details.hd[open]")].map(d=>d.id.slice(10)));
+  const q=($("#hd-tim").value||"").trim().toLowerCase(), bo=x=>x.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d");
+  const ds=huongDan.filter(m=>!q||bo(JSON.stringify(m).toLowerCase()).includes(bo(q)));
+  el.innerHTML=ds.map(m=>`<details class="hd" id="huong-dan-${esc(m.id)}" ${q||hdMo===m.id||dangMo.has(m.id)||ds.length===1?"open":""}>
+    <summary><b>${esc(m.ten)}</b><span class="hint">${esc(HDNHOM[m.nhom]||m.nhom)} · ${esc(m.dung_de)}</span></summary>
+    <div class="than">
+      ${(m.mo||[]).length?`<div><h4>Mở địa chỉ</h4><ul>${m.mo.map(([n,d])=>`<li>${esc(n)}: ${hdLink(d)}</li>`).join("")}</ul></div>`:""}
+      ${(m.bam||[]).length?`<div><h4>Bấm / chạy</h4><ul>${m.bam.map(([f,g])=>`<li>${hdLink(f)}<br><span class="hint">${esc(g)}</span></li>`).join("")}</ul></div>`:""}
+      ${(m.buoc||[]).length?`<div><h4>Các bước</h4><ol>${m.buoc.map(b=>`<li>${esc(b)}</li>`).join("")}</ol></div>`:""}
+      ${(m.loi||[]).length?`<div><h4>Khi gặp lỗi</h4><ul>${m.loi.map(([h,c])=>`<li><b>${esc(h)}:</b> ${esc(c)}</li>`).join("")}</ul></div>`:""}
+      <div class="hint">Chi tiết: ${esc(m.nguon||"")} · Cập nhật ${esc(m.cap_nhat||"")} · <a href="#huong-dan-${esc(m.id)}">link mục này</a></div>
+    </div></details>`).join("")||'<div class="empty"><b>Không có mục nào khớp</b><span>Thử từ khác, ví dụ "train" hoặc "bat".</span></div>';
+  if(hdMo){el.querySelectorAll(".hd.flash").forEach(x=>x.classList.remove("flash"));const c=document.getElementById("huong-dan-"+hdMo);if(c){c.open=true;c.classList.add("flash");c.scrollIntoView({block:"start"});}hdMo="";}
+}
+
 async function refresh(){
   try{
     const [t,p,u,b,ag,oi]=await Promise.all([api("tasks","GET",null,{includeDone:"1"}),api("projects"),api("usage","GET",null,{days:40}),api("budgets"),api("agents").catch(()=>({})),api("oppm_index").catch(()=>({plans:{},tasks:{}}))]);
@@ -808,10 +849,12 @@ async function refresh(){
 function showLogin(){$("#login").hidden=false;$("#app").hidden=true;}
 function setRO(){document.querySelectorAll("button.primary,#d-del").forEach(b=>b.disabled=true);$("#conn").textContent="Chỉ xem (không có quyền ghi)";$("#conn").classList.add("off")}
 
-function renderAll(){renderStrip();renderAgents();if(tab==="tasks"){renderBoard();renderDrawer()}else{$("#drawer").hidden=true;$("#main").classList.remove("with-drawer")}if(tab==="review")renderReview();if(tab==="projects")renderProjects();if(tab==="usage")renderUsage();if(tab==="giamsat")loadGiamSat();if(tab==="ban")renderBan();if(tab==="train")renderTrain();}
+function renderAll(){renderStrip();renderAgents();if(tab==="tasks"){renderBoard();renderDrawer()}else{$("#drawer").hidden=true;$("#main").classList.remove("with-drawer")}if(tab==="review")renderReview();if(tab==="projects")renderProjects();if(tab==="usage")renderUsage();if(tab==="giamsat")loadGiamSat();if(tab==="ban")renderBan();if(tab==="train")renderTrain();if(tab==="huongdan"&&!huongDan)loadHuongDan();}
 
 function wire(){
-  document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{selectTab(b.dataset.tab);history.replaceState(null,"",location.pathname+({review:"#duyet",train:"#train"}[b.dataset.tab]||""))});
+  document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{selectTab(b.dataset.tab);history.replaceState(null,"",location.pathname+({review:"#duyet",train:"#train",huongdan:"#huong-dan"}[b.dataset.tab]||""))});
+  $("#hd-tim").addEventListener("input",()=>renderHuongDan());
+  $("#hd-box").addEventListener("click",e=>{const c=e.target.closest("code");if(c&&navigator.clipboard)navigator.clipboard.writeText(c.textContent).then(()=>toast("Đã chép: "+c.textContent)).catch(()=>{});});
   $("#strip").addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)location.hash=g.dataset.go});
   $("#strip").addEventListener("keydown",e=>{const g=e.target.closest("[data-go]");if(g&&e.key==="Enter")location.hash=g.dataset.go});
   window.addEventListener("hashchange",applyHash);
@@ -891,6 +934,7 @@ async function start(){
   applyHash();
   setInterval(()=>{if(document.visibilityState==="visible")refresh()},60000);
   if(tab==="train")loadTrain();
+  if(tab==="huongdan")loadHuongDan();
   setInterval(()=>{if(tab==="train"&&document.visibilityState==="visible"&&!$("#app").hidden)loadTrain()},4000);
   let dauVet="";
   setInterval(async()=>{if(document.visibilityState!=="visible")return;await loadAgents();
