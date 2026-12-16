@@ -102,6 +102,16 @@ try {
             if ($method === 'GET') hv_json(hv_giam_sat());
             if ($method === 'POST') { if (!$viaKey) hv_json(['error'=>'Chỉ trạm máy nhà (X-Api-Key) mới gửi gói giám sát'], 403); hv_json(hv_giam_sat_gui((array)($body['goi'] ?? []), $actor)); }
             break;
+        case 'ban_gui':
+            if ($method !== 'POST') break;
+            hv_json(hv_ban_gui((string)($body['loai'] ?? ''), (array)($body['thamSo'] ?? []), $actor));
+        case 'ban_xem':
+            $r = hv_ban_xem((string)($_GET['id'] ?? '')); $r ? hv_json($r) : hv_json(['error'=>'Không có yêu cầu này'], 404);
+        case 'ban_huy':
+            if ($method !== 'POST') break;
+            hv_json(hv_ban_huy((string)($body['id'] ?? '')));
+        case 'ban_tram':
+            hv_json(hv_ban_tram());
         case 'oppm':
             $pid = (string)($_GET['projectId'] ?? $body['projectId'] ?? '');
             if ($method === 'GET') hv_json(hv_oppm_get($pid));
@@ -117,7 +127,7 @@ try {
         case 'log':
             $st = hv_db()->prepare('SELECT * FROM log ORDER BY id DESC LIMIT ?'); $st->bindValue(1, min(500,(int)($_GET['limit'] ?? 100)), PDO::PARAM_INT); $st->execute();
             hv_json($st->fetchAll());
-        default: hv_json(['error' => 'action không hợp lệ', 'actions' => ['overview','tasks','task','projects','project','usage','budgets','suggest','review','gemini_test','settings','log','giao_ngay','huy_giao_ngay','agents','nhip_tim','giam_sat','train','huong_dan','oppm','oppm_index','oppm_link','login','logout','whoami']], 400);
+        default: hv_json(['error' => 'action không hợp lệ', 'actions' => ['overview','tasks','task','projects','project','usage','budgets','suggest','review','gemini_test','settings','log','giao_ngay','huy_giao_ngay','agents','nhip_tim','giam_sat','ban_gui','ban_xem','ban_huy','ban_tram','train','huong_dan','oppm','oppm_index','oppm_link','login','logout','whoami']], 400);
     }
     hv_json(['error' => 'Phương thức không hợp lệ'], 405);
 } catch (Throwable $e) {

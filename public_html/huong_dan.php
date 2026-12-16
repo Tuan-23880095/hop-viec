@@ -52,14 +52,15 @@ return [
         'id' => 'ban-lam-viec',
         'ten' => 'Bàn làm việc đội agent (giao diện chat trên máy nhà)',
         'nhom' => 'may-nha',
-        'dung_de' => 'Chat với mô hình cục bộ (qwen3.6:27b, gemma4:26b), tìm web, tra Bộ não thứ hai, hỏi NotebookLM, giao việc cho đội agent, xem Hộp việc, mời cố vấn Claude/Anti khi thầy bấm.',
+        'dung_de' => 'Chat với mô hình cục bộ (qwen3.6:27b, gemma4:26b), tìm web, tra Bộ não thứ hai, hỏi NotebookLM, giao việc cho đội agent, xem Hộp việc, mời cố vấn Claude/Anti khi thầy bấm. Có bản rút gọn ngay trên Hộp việc (tab Bàn làm việc), không cần VPN.',
         'mo' => [
-            ['Trên chính máy nhà', 'http://127.0.0.1:8766'],
+            ['Từ bất cứ đâu, không cần VPN (tab Bàn làm việc trên Hộp việc: chat, đội agent, kiểm đáp án)', 'https://hopviec.diemdanhsv.com/'],
+            ['Trên chính máy nhà (bản đầy đủ)', 'http://127.0.0.1:8766'],
             ['Từ điện thoại/laptop qua NordVPN Meshnet (bật Meshnet trước)', 'http://100.66.49.244:8766'],
             ['Dự phòng qua Tailscale (cần luật tường lửa cho cổng 8766)', 'http://100.67.181.36:8766'],
         ],
         'bam' => [
-            ["$G\\giao-dien-agent\\CHAY-BAN-LAM-VIEC.bat", 'Mở máy chủ và tự mở trình duyệt. Để cửa sổ đen này chạy suốt; đóng nó là trang tắt.'],
+            ["$G\\giao-dien-agent\\CHAY-BAN-LAM-VIEC.bat", 'Mở máy chủ, bật kèm trạm chuyển tiếp lên Hộp việc (cửa sổ thu nhỏ "Tram chuyen tiep Hop viec") và tự mở trình duyệt. Để cửa sổ đen chạy suốt; đóng nó là trang tắt. Chưa tự chạy khi mở máy: khởi động lại PC thì bấm lại.'],
         ],
         'buoc' => [
             'Trên máy nhà nhấp đúp CHAY-BAN-LAM-VIEC.bat.',
@@ -67,6 +68,7 @@ return [
             'Gõ /tua trong ô chat để chọn skill của thầy.',
         ],
         'loi' => [
+            ['Tab Bàn làm việc trên web không trả lời', 'Trên PC bấm lại CHAY-BAN-LAM-VIEC.bat (thường do máy vừa khởi động lại). Yêu cầu chờ quá 10 phút sẽ báo lỗi.'],
             ['Điện thoại không mở được', 'Kiểm tra cửa sổ CHAY-BAN-LAM-VIEC.bat còn chạy trên PC và Meshnet đang bật ở cả hai máy.'],
             ['Quên mật khẩu', "Xoá tệp $G\\giao-dien-agent\\viec\\mat-khau.json rồi mở lại trên PC để đặt mật khẩu mới."],
             ['Sai 5 lần bị khoá', 'Chờ 10 phút.'],

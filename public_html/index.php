@@ -169,6 +169,18 @@ button.link{border:0;background:none;color:var(--accent);padding:2px 0;font-weig
 .gs-kpi .xau b{color:#b42318}.gs-moi{font-size:.85rem;opacity:.8}.gs-moi.off{color:#b42318;opacity:1;font-weight:600}
 @media(min-width:900px){.gs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 tr.gs-loi td{background:rgba(180,35,24,.07)}
+.ban-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px}@media(max-width:900px){.ban-grid{grid-template-columns:1fr}}
+.ban-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.85rem}.ban-ctl select{max-width:180px}.ban-ctl label{display:flex;flex-direction:row;gap:4px;align-items:center;white-space:nowrap;margin:0}.ban-ctl input[type=checkbox]{width:auto;margin:0}
+.ban-msg code{background:rgba(0,0,0,.06);padding:0 3px;border-radius:3px}
+.ban-log{display:grid;gap:8px;max-height:60vh;overflow:auto;padding:2px}
+.ban-msg{border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;white-space:pre-wrap;word-break:break-word;line-height:1.5}
+.ban-msg.u{background:rgba(15,107,85,.07);justify-self:end;max-width:92%}.ban-msg.a{background:var(--panel)}
+.ban-msg .tt{font-size:.8rem;opacity:.7;margin-top:4px}.ban-msg .nguon{font-size:.8rem;margin-top:6px}.ban-msg .nguon a{margin-right:8px}
+.ban-msg details{font-size:.82rem;opacity:.85;margin-top:4px}.ban-msg.loi{border-color:#b42318;color:#b42318}
+.ban-in{display:grid;gap:6px}.ban-in textarea{min-height:70px;width:100%;resize:vertical}
+.ban-pre{white-space:pre-wrap;word-break:break-word;max-height:40vh;overflow:auto;font-size:.8rem;background:rgba(0,0,0,.03);border:1px solid var(--line);border-radius:var(--r);padding:8px}
+.ban-ds{display:grid;gap:4px;max-height:30vh;overflow:auto}.ban-ds button{text-align:left;font-size:.85rem}
+.ban-tram{font-size:.85rem}.ban-tram.off{color:#b42318;font-weight:600}
 </style></head><body>
 <div class="login" id="login" hidden><img class="mark" src="img/logo-sen.svg?v=20261212-logo" alt="Logo hoa sen đọng sương" width="96" height="96"><h2>Đăng nhập Hộp việc</h2><label>Mật khẩu<input type="password" id="pw" autocomplete="current-password"></label><button class="primary" id="pw-go">Vào</button><div class="hint" id="pw-msg"></div></div>
 <div id="app">
@@ -186,6 +198,7 @@ tr.gs-loi td{background:rgba(180,35,24,.07)}
     <button role="tab" aria-selected="false" data-tab="review" id="tab-review">Chờ duyệt<span class="badge" id="review-badge" hidden></span></button>
     <button role="tab" aria-selected="false" data-tab="projects" id="tab-projects">Dự án</button>
     <button role="tab" aria-selected="false" data-tab="usage" id="tab-usage">Tiêu hao</button>
+    <button role="tab" aria-selected="false" data-tab="ban" id="tab-ban">Bàn làm việc</button>
     <button role="tab" aria-selected="false" data-tab="giamsat" id="tab-giamsat">Giám sát</button>
     <button role="tab" aria-selected="false" data-tab="train" id="tab-train">Train</button>
     <button role="tab" aria-selected="false" data-tab="huongdan" id="tab-huongdan">Hướng dẫn</button>
@@ -271,6 +284,53 @@ tr.gs-loi td{background:rgba(180,35,24,.07)}
       <div class="panel" style="grid-column:1/-1">
         <h2>Nhật ký ngày</h2>
         <div class="tablewrap"><table id="usageTable"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="sec-ban" hidden>
+    <div class="panel" style="margin-bottom:12px">
+      <div class="ban-ctl" style="justify-content:space-between">
+        <h2 style="margin:0">Bàn làm việc — đội agent trên máy nhà</h2>
+        <span class="ban-tram" id="ban-tram">Đang kiểm tra máy nhà…</span>
+        <a class="oppm-nav" href="http://100.66.49.244:8766" target="_blank" rel="noopener" title="Bản đầy đủ chạy trên PC; mở được khi máy này đang bật NordVPN Meshnet (hoặc Tailscale: 100.67.181.36:8766)">Mở bàn đầy đủ ↗</a>
+      </div>
+      <p class="hint" style="margin:0">Yêu cầu gửi qua Hộp việc; trạm chuyển tiếp trên PC lấy về chạy bằng mô hình cục bộ rồi gửi kết quả lên dần. Không cần VPN. Cố vấn Claude/Anti và khoá API chỉ dùng ở bản đầy đủ.</p>
+    </div>
+    <div class="ban-grid">
+      <div class="panel">
+        <h2>Chat với mô hình cục bộ</h2>
+        <div class="ban-ctl">
+          <select id="ban-model" title="Mô hình"><option value="qwen3.6:27b">qwen3.6:27b</option></select>
+          <label><input type="checkbox" id="ban-web">Tìm web</label>
+          <label><input type="checkbox" id="ban-docsau">Đọc sâu</label>
+          <label><input type="checkbox" id="ban-think">Suy nghĩ</label>
+          <select id="ban-ngan" title="Bộ não thứ hai"><option value="">Không dùng Bộ não</option></select>
+          <select id="ban-nlm" title="Sổ tay NotebookLM"><option value="">Không hỏi NotebookLM</option></select>
+          <button class="ghost" id="ban-nlm-tai" title="Tải danh sách sổ tay NotebookLM">↻ Sổ tay</button>
+          <button class="ghost" id="ban-moi">Cuộc mới</button>
+        </div>
+        <div class="ban-log" id="ban-log"></div>
+        <div class="ban-in">
+          <textarea id="ban-cau" placeholder="Hỏi đội agent… (Ctrl+Enter để gửi)"></textarea>
+          <div class="ban-ctl"><button class="primary" id="ban-gui">Gửi</button><button id="ban-huy" hidden>Huỷ</button><span class="hint" id="ban-cho"></span></div>
+        </div>
+      </div>
+      <div style="display:grid;gap:12px;align-content:start">
+        <div class="panel">
+          <h2>Giao việc đội agent (CrewAI offline)</h2>
+          <textarea id="doi-nv" placeholder="Nhiệm vụ cho đội 3 agent…" style="min-height:60px;width:100%"></textarea>
+          <div class="ban-ctl"><label><input type="checkbox" id="doi-khongweb">Không tìm web</label><button class="primary" id="doi-giao">Giao việc</button><button class="ghost" id="doi-tai">↻ Danh sách</button></div>
+          <div class="ban-ds" id="doi-ds"></div>
+          <div id="doi-ct"></div>
+        </div>
+        <div class="panel">
+          <h2>Kiểm đáp án (2 mô hình tự giải độc lập)</h2>
+          <textarea id="kiem-de" placeholder="Đề (bắt buộc)" style="min-height:60px;width:100%"></textarea>
+          <textarea id="kiem-bai" placeholder="Bài làm / đáp án cần kiểm (không bắt buộc)" style="min-height:50px;width:100%"></textarea>
+          <div class="ban-ctl"><button class="primary" id="kiem-chay">Kiểm</button><span class="hint" id="kiem-cho"></span></div>
+          <div id="kiem-kq"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -521,7 +581,7 @@ async function reviewAct(id,decision){
 }
 function selectTab(name){
   tab=name;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===name));
-  ["tasks","review","projects","usage","giamsat","train","huongdan"].forEach(s=>$("#sec-"+s).hidden=s!==name);try{localStorage.setItem("hv-tab",name)}catch{};renderAll();if(name==="train"&&!$("#app").hidden)loadTrain();if(name==="huongdan"&&huongDan)renderHuongDan();
+  ["tasks","review","projects","usage","ban","giamsat","train","huongdan"].forEach(s=>$("#sec-"+s).hidden=s!==name);try{localStorage.setItem("hv-tab",name)}catch{};renderAll();if(name==="train"&&!$("#app").hidden)loadTrain();if(name==="huongdan"&&huongDan)renderHuongDan();
 }
 function syncOppmNav(){const fp=$("#f-project")?.value||"";$("#oppm-nav").href=fp?oppmUrl(fp):"oppm.php";}
 function applyHash(){
@@ -570,6 +630,122 @@ function renderUsage(){
   USAGE_KEYS.forEach(k=>{const i=$("#u-"+k);if(i&&document.activeElement!==i)i.value=t[k]||""});
   if(document.activeElement!==$("#u-note"))$("#u-note").value=t.note||"";
 }
+
+// ---------- Bàn làm việc từ xa (yêu cầu đi qua Hộp việc; trạm chuyển tiếp trên PC chạy rồi trả kết quả) ----------
+let banDaMo=false, banChat=[], banDangChay=null;
+try{banChat=JSON.parse(localStorage.getItem("hv-ban-chat")||"[]")}catch{banChat=[]}
+const banLuu=()=>{try{localStorage.setItem("hv-ban-chat",JSON.stringify(banChat.slice(-40)))}catch{}};
+const ngu=ms=>new Promise(r=>setTimeout(r,ms));
+const banMd=t=>esc(t).replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>").replace(/`([^`\n]+)`/g,"<code>$1</code>").replace(/^#{1,4} (.+)$/gm,"<b>$1</b>");
+/** Gửi một yêu cầu cho máy nhà, chờ xong; onTick(dòng) mỗi lần có cập nhật. */
+async function banYc(loai,thamSo,onTick){
+  const {id}=await api("ban_gui","POST",{loai,thamSo});
+  const batDau=Date.now();let cuoi=null;
+  while(Date.now()-batDau<40*60*1000){
+    await ngu(1500);
+    try{cuoi=await api("ban_xem","GET",null,{id});}catch(e){continue;}
+    if(onTick)onTick(cuoi);
+    if(["xong","loi","huy"].includes(cuoi.trangThai))return cuoi;
+  }
+  throw new Error("Quá 40 phút chưa xong");
+}
+const banLoi=r=>{const k=r&&r.ketQua||{};return r&&r.trangThai==="huy"?"Đã huỷ":(k.loi||k.detail||(r&&r.trangThai==="loi"?"Lỗi (mã "+(r.ma||"?")+")":""))};
+async function banTram(){
+  try{const t=await api("ban_tram");const el=$("#ban-tram");
+    el.textContent=t.trucTuyen?"● Máy nhà trực tuyến":"● Máy nhà chưa kết nối"+(t.tuoi!=null?" (lần cuối "+Math.round(t.tuoi/60)+" phút trước)":"")+" — bật trạm chuyển tiếp và Bàn làm việc trên PC";
+    el.classList.toggle("off",!t.trucTuyen);return t.trucTuyen;}catch(e){return false}
+}
+function banVeChat(){
+  $("#ban-log").innerHTML=banChat.map((m,i)=>{
+    if(m.role==="user")return`<div class="ban-msg u">${esc(m.content)}</div>`;
+    const s=m.st||{};
+    const nguon=(s.nguon||[]).map((x,j)=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">[${j+1}] ${esc((x.title||x.url||"").slice(0,60))}</a>`).join("");
+    const bn=s.bo_nao?`<details><summary>Bộ não (${esc(s.bo_nao.ngan||"")}): ${(s.bo_nao.ds||[]).length} trích đoạn</summary>${(s.bo_nao.ds||[]).map(x=>`<div><b>${esc(x.file)}</b> ${esc(x.text)}</div>`).join("")}</details>`:"";
+    const nlm=s.nlm?`<details><summary>NotebookLM</summary>${esc(s.nlm)}</details>`:"";
+    const nghi=s.nghi?`<details><summary>Suy nghĩ của mô hình</summary>${esc(s.nghi)}</details>`:"";
+    const tt=m.loi?"":(s.xong?`${esc(m.model||"")} · ${fmt(s.tok)} token · ${s.tps} tok/s`:(s.trang_thai||"Đang chờ máy nhà…"));
+    return`<div class="ban-msg a ${m.loi?"loi":""}">${nghi}${banMd(m.content||"")}${m.loi?esc(m.loi):""}${nguon?`<div class="nguon">${nguon}</div>`:""}${bn}${nlm}<div class="tt">${tt}${s.xong&&!m.loi?` · <a href="#" data-kiem="${i}">✔ Kiểm đáp án</a>`:""}</div></div>`;
+  }).join("")||`<div class="hint">Chưa có tin nhắn. Câu trả lời chạy trên 2×RTX 3060 ở nhà.</div>`;
+  const lg=$("#ban-log");lg.scrollTop=lg.scrollHeight;
+  lg.querySelectorAll("[data-kiem]").forEach(a=>a.onclick=ev=>{ev.preventDefault();const i=+a.dataset.kiem;
+    $("#kiem-de").value=(banChat[i-1]||{}).content||"";$("#kiem-bai").value=banChat[i].content||"";banKiem();});
+}
+async function banGui(){
+  const cau=$("#ban-cau").value.trim();if(!cau||banDangChay)return;
+  banChat.push({role:"user",content:cau});const tl={role:"assistant",content:"",model:$("#ban-model").value,st:{}};banChat.push(tl);
+  $("#ban-cau").value="";banVeChat();$("#ban-gui").disabled=true;$("#ban-huy").hidden=false;
+  const ts={messages:banChat.slice(0,-1).filter(m=>!m.loi).map(m=>({role:m.role,content:m.content})).slice(-20),model:tl.model,
+    web:$("#ban-web").checked,doc_sau:$("#ban-docsau").checked,think:$("#ban-think").checked,ngan_nao:$("#ban-ngan").value,notebook_id:$("#ban-nlm").value};
+  try{
+    const r=await banYc("chat",ts,row=>{banDangChay=row.id;const k=row.ketQua||{};tl.st=k;tl.content=k.t||"";
+      $("#ban-cho").textContent=row.trangThai==="cho"?"Chờ máy nhà nhận…":"";banVeChat();});
+    const k=r.ketQua||{};tl.st=k;tl.content=k.t||"";if(r.trangThai!=="xong"||k.loi)tl.loi=banLoi(r)||k.loi;
+  }catch(e){tl.loi=e.message}
+  banDangChay=null;$("#ban-gui").disabled=false;$("#ban-huy").hidden=true;$("#ban-cho").textContent="";banLuu();banVeChat();
+}
+async function banKiem(){
+  const de=$("#kiem-de").value.trim();if(!de){toast("Nhập đề trước");return;}
+  $("#kiem-chay").disabled=true;$("#kiem-kq").innerHTML="";
+  try{
+    const r=await banYc("kiem",{de,bai_lam:$("#kiem-bai").value.trim()},row=>{const k=row.ketQua||{};$("#kiem-cho").textContent=row.trangThai==="cho"?"Chờ máy nhà nhận…":(k.trang_thai||"");});
+    const k=(r.ketQua||{}).ket_qua;
+    if(!k){$("#kiem-kq").innerHTML=`<div class="hint">${esc(banLoi(r)||"Không có kết quả")}</div>`;}
+    else $("#kiem-kq").innerHTML=`<div class="hint">${k.hang.length} câu · lệch ${k.lech.length} · ${k.giay} giây</div><div class="tablewrap"><table><tr><th>Câu</th><th>Bài làm</th><th>${esc(k.m1)}</th><th>${esc(k.m2)}</th><th>Chốt</th></tr>`+
+      k.hang.map(h=>`<tr class="${h.khop?"":"gs-loi"}"><td>${esc(h.so)}</td><td>${esc(h.goc)}</td><td title="${esc(h.ly_do1)}">${esc(h.m1)}</td><td title="${esc(h.ly_do2)}">${esc(h.m2)}</td><td>${h.khop?"✅ ":h.chot?"⚠️ ":"❌ "}${esc(h.chot)}</td></tr>`).join("")+`</table></div>`;
+  }catch(e){$("#kiem-kq").innerHTML=`<div class="hint">${esc(e.message)}</div>`}
+  $("#kiem-chay").disabled=false;$("#kiem-cho").textContent="";
+}
+async function doiDs(){
+  $("#doi-ds").innerHTML=`<div class="hint">Đang tải…</div>`;
+  try{const r=await banYc("viec_ds",{});const ds=((r.ketQua||{}).viec)||[];
+    $("#doi-ds").innerHTML=ds.slice(0,15).map(v=>`<button class="ghost" data-vid="${esc(v.id)}">${v.trang_thai==="đang chạy"?"⏳":v.trang_thai==="xong"?"✅":"⛔"} #${esc(v.id)} · ${esc(v.nhiem_vu.slice(0,70))}</button>`).join("")||`<div class="hint">${esc(banLoi(r)||"Chưa có việc.")}</div>`;
+    $("#doi-ds").querySelectorAll("[data-vid]").forEach(b=>b.onclick=()=>doiXem(b.dataset.vid));
+  }catch(e){$("#doi-ds").innerHTML=`<div class="hint">${esc(e.message)}</div>`}
+}
+async function doiXem(vid){
+  $("#doi-ct").innerHTML=`<div class="hint">Đang tải việc #${esc(vid)}…</div>`;
+  try{const r=await banYc("viec_xem",{vid});const k=r.ketQua||{};
+    if(r.trangThai!=="xong"||k.detail){$("#doi-ct").innerHTML=`<div class="hint">${esc(banLoi(r))}</div>`;return;}
+    $("#doi-ct").innerHTML=`<div class="ban-ctl"><b>#${esc(vid)}</b> ${k.dang_chay?"⏳ đang chạy":"đã dừng"} ${k.dang_chay?`<button id="doi-dung">Dừng</button>`:""}<button class="ghost" id="doi-lai">↻</button></div>`+
+      (k.ket_qua?`<h3 style="margin:6px 0 2px;font-size:.9rem">Kết quả (${esc(k.duong_dan||"")})</h3><div class="ban-pre">${esc(k.ket_qua)}</div>`:"")+
+      `<h3 style="margin:6px 0 2px;font-size:.9rem">Nhật ký (đoạn cuối)</h3><div class="ban-pre">${esc(k.log||"")}</div>`;
+    $("#doi-lai").onclick=()=>doiXem(vid);
+    if($("#doi-dung"))$("#doi-dung").onclick=async()=>{if(!confirm("Dừng việc #"+vid+"?"))return;await banYc("viec_dung",{vid});doiXem(vid);doiDs();};
+  }catch(e){$("#doi-ct").innerHTML=`<div class="hint">${esc(e.message)}</div>`}
+}
+async function doiGiao(){
+  const nv=$("#doi-nv").value.trim();if(!nv){toast("Nhập nhiệm vụ");return;}
+  $("#doi-giao").disabled=true;
+  try{const r=await banYc("giao_viec",{nhiem_vu:nv,khong_web:$("#doi-khongweb").checked});const k=r.ketQua||{};
+    if(k.id){toast("Đã giao việc #"+k.id);$("#doi-nv").value="";doiDs();doiXem(k.id);}else toast(banLoi(r));
+  }catch(e){toast(e.message)}
+  $("#doi-giao").disabled=false;
+}
+async function banNlm(){
+  try{const r=await banYc("nlm_ds",{});let kq=(r.ketQua||{}).kq;
+    if(typeof kq==="string"){try{kq=JSON.parse(kq)}catch{}}
+    const ds=Array.isArray(kq)?kq:(kq&&(kq.notebooks||kq.items||kq.data))||[];
+    const sel=$("#ban-nlm"),cu=sel.value;
+    sel.innerHTML=`<option value="">Không hỏi NotebookLM</option>`+ds.map(n=>{const id=n.id||n.notebook_id||n.notebookId;return id?`<option value="${esc(id)}">${esc((n.title||n.name||id).slice(0,50))}</option>`:""}).join("");
+    sel.value=cu;if(!ds.length)toast(banLoi(r)||"Không đọc được danh sách sổ tay");
+  }catch(e){toast(e.message)}
+}
+async function banKhoiDong(){
+  banVeChat();
+  $("#ban-gui").onclick=banGui;$("#ban-cau").onkeydown=e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))banGui()};
+  $("#ban-huy").onclick=async()=>{if(banDangChay)await api("ban_huy","POST",{id:banDangChay});};
+  $("#ban-moi").onclick=()=>{if(banDangChay)return;banChat=[];banLuu();banVeChat();};
+  $("#kiem-chay").onclick=banKiem;$("#doi-giao").onclick=doiGiao;$("#doi-tai").onclick=doiDs;$("#ban-nlm-tai").onclick=banNlm;
+  if(!await banTram())return;
+  try{const r=await banYc("trang_thai",{});const t=r.ketQua||{};
+    if(t.models&&t.models.length){const s=$("#ban-model");s.innerHTML=t.models.map(m=>`<option>${esc(m)}</option>`).join("");s.value=t.models.includes("qwen3.6:27b")?"qwen3.6:27b":t.models[0];}
+    if(t.ngan_nao){$("#ban-ngan").innerHTML=`<option value="">Không dùng Bộ não</option>`+t.ngan_nao.map(n=>`<option>${esc(n)}</option>`).join("");}
+    $("#ban-web").disabled=$("#ban-docsau").disabled=!t.searxng;
+    $("#ban-tram").textContent="● Máy nhà trực tuyến · Ollama "+(t.ollama?"✓":"✗")+" · SearXNG "+(t.searxng?"✓":"✗")+" · Bộ não "+(t.bo_nao?"✓":"tắt")+(t.gpu&&t.gpu.length?" · GPU "+t.gpu.map(g=>g.util+"% "+g.temp+"°C").join(" / "):"");
+  }catch(e){}
+  doiDs();
+}
+function renderBan(){if(!banDaMo){banDaMo=true;banKhoiDong();}else banTram();}
 
 // ---------- Giám sát máy nhà (gói do trạm đếm Ollama đẩy lên ~1 phút/lần) ----------
 let giamSat=null;
@@ -673,7 +849,7 @@ async function refresh(){
 function showLogin(){$("#login").hidden=false;$("#app").hidden=true;}
 function setRO(){document.querySelectorAll("button.primary,#d-del").forEach(b=>b.disabled=true);$("#conn").textContent="Chỉ xem (không có quyền ghi)";$("#conn").classList.add("off")}
 
-function renderAll(){renderStrip();renderAgents();if(tab==="tasks"){renderBoard();renderDrawer()}else{$("#drawer").hidden=true;$("#main").classList.remove("with-drawer")}if(tab==="review")renderReview();if(tab==="projects")renderProjects();if(tab==="usage")renderUsage();if(tab==="giamsat")loadGiamSat();if(tab==="train")renderTrain();if(tab==="huongdan"&&!huongDan)loadHuongDan();}
+function renderAll(){renderStrip();renderAgents();if(tab==="tasks"){renderBoard();renderDrawer()}else{$("#drawer").hidden=true;$("#main").classList.remove("with-drawer")}if(tab==="review")renderReview();if(tab==="projects")renderProjects();if(tab==="usage")renderUsage();if(tab==="giamsat")loadGiamSat();if(tab==="ban")renderBan();if(tab==="train")renderTrain();if(tab==="huongdan"&&!huongDan)loadHuongDan();}
 
 function wire(){
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{selectTab(b.dataset.tab);history.replaceState(null,"",location.pathname+({review:"#duyet",train:"#train",huongdan:"#huong-dan"}[b.dataset.tab]||""))});

@@ -710,3 +710,88 @@ function hv_giam_sat(): array {
     return ['goi' => $j !== '' ? json_decode($j, true) : null, 'luc' => $luc, 'tuoi' => $tuoi,
             'tu' => hv_setting('giam_sat_tu'), 'matKetNoi' => $tuoi === null || $tuoi > 300];
 }
+
+// ---------- Bàn làm việc từ xa: hàng đợi yêu cầu, trạm chuyển tiếp trên máy nhà lấy về chạy rồi trả kết quả ----------
+// Trạm chỉ chạy đúng các loại trong danh sách này (trạm có danh sách riêng, là nơi quyết định cuối).
+const HV_BAN_LOAI = ['chat','kiem','giao_viec','viec_ds','viec_xem','viec_dung','trang_thai','nlm_ds','skills','bo_nao_bat'];
+const HV_BAN_STREAM = ['chat','kiem'];
+
+function hv_ban_migrate(): void {
+    static $xong = false; if ($xong) return; $xong = true;
+    hv_db()->exec("CREATE TABLE IF NOT EXISTS ban_yc (
+        id TEXT PRIMARY KEY, loai TEXT NOT NULL, tham_so TEXT DEFAULT '{}', trang_thai TEXT DEFAULT 'cho',
+        ket_qua TEXT DEFAULT '', ma INTEGER DEFAULT 0, tao_luc TEXT, nhan_luc TEXT DEFAULT '', cap_nhat_luc TEXT DEFAULT '', xong_luc TEXT DEFAULT '')");
+    hv_db()->exec("CREATE INDEX IF NOT EXISTS i_ban_tt ON ban_yc(trang_thai, tao_luc)");
+}
+function hv_ban_out(array $r): array {
+    return ['id'=>$r['id'], 'loai'=>$r['loai'], 'trangThai'=>$r['trang_thai'], 'ma'=>(int)$r['ma'],
+            'ketQua'=>$r['ket_qua'] !== '' ? json_decode($r['ket_qua'], true) : null,
+            'taoLuc'=>$r['tao_luc'], 'nhanLuc'=>$r['nhan_luc'], 'capNhatLuc'=>$r['cap_nhat_luc'], 'xongLuc'=>$r['xong_luc']];
+}
+/** Giao diện gửi một yêu cầu cho máy nhà. */
+function hv_ban_gui(string $loai, array $thamSo, string $actor): array {
+    hv_ban_migrate();
+    if (!in_array($loai, HV_BAN_LOAI, true)) throw new RuntimeException('Loại yêu cầu không hợp lệ');
+    $j = json_encode($thamSo, JSON_UNESCAPED_UNICODE);
+    if ($j === false || strlen($j) > 300000) throw new RuntimeException('Yêu cầu quá dài (tối đa ~300 KB)');
+    $db = hv_db();
+    $db->prepare("DELETE FROM ban_yc WHERE tao_luc < ?")->execute([date('c', time() - 7 * 86400)]);
+    $id = hv_id('b');
+    $db->prepare("INSERT INTO ban_yc(id,loai,tham_so,trang_thai,tao_luc) VALUES(?,?,?,?,?)")->execute([$id, $loai, $j, 'cho', hv_now()]);
+    hv_set_setting('ban_ui_luc', (string)time());
+    if (in_array($loai, ['chat','kiem','giao_viec','viec_dung'], true)) hv_log($actor, 'ban_' . $loai, '', mb_substr($j, 0, 160));
+    return ['id' => $id];
+}
+/** Giao diện xem tiến độ (gọi ~1,5 giây/lần khi đang chờ). */
+function hv_ban_xem(string $id): ?array {
+    hv_ban_migrate();
+    hv_set_setting('ban_ui_luc', (string)time());
+    $st = hv_db()->prepare("SELECT * FROM ban_yc WHERE id = ?"); $st->execute([$id]);
+    $r = $st->fetch(); return $r ? hv_ban_out($r) : null;
+}
+function hv_ban_huy(string $id): array {
+    hv_ban_migrate();
+    hv_db()->prepare("UPDATE ban_yc SET trang_thai='huy', xong_luc=? WHERE id=? AND trang_thai IN ('cho','dang')")->execute([hv_now(), $id]);
+    return ['ok' => true];
+}
+/** Trạng thái trạm chuyển tiếp: trực tuyến nếu vừa hỏi việc trong 60 giây. */
+function hv_ban_tram(): array {
+    $l = (int)hv_setting('ban_tram_luc', '0');
+    return ['tramLuc' => $l ? date('c', $l) : '', 'tuoi' => $l ? time() - $l : null, 'trucTuyen' => $l > 0 && time() - $l <= 60];
+}
+/** Trạm trên máy nhà lấy tối đa $toiDa yêu cầu đang chờ. 'nhanh' = giao diện đang mở (hỏi lại sau ~1,5 giây thay vì ~15 giây). */
+function hv_ban_lay(int $toiDa): array {
+    hv_ban_migrate();
+    $db = hv_db(); $now = hv_now();
+    hv_set_setting('ban_tram_luc', (string)time());
+    // yêu cầu chờ quá 10 phút: máy nhà không nhận kịp → báo lỗi; đang chạy mà 30 phút không cập nhật → coi như hỏng
+    $db->prepare("UPDATE ban_yc SET trang_thai='loi', ket_qua=?, xong_luc=? WHERE trang_thai='cho' AND tao_luc < ?")
+       ->execute([json_encode(['loi'=>'Hết hạn: máy nhà không nhận yêu cầu trong 10 phút'], JSON_UNESCAPED_UNICODE), $now, date('c', time() - 600)]);
+    $db->prepare("UPDATE ban_yc SET trang_thai='loi', xong_luc=? WHERE trang_thai='dang' AND COALESCE(NULLIF(cap_nhat_luc,''), nhan_luc) < ?")
+       ->execute([$now, date('c', time() - 1800)]);
+    $st = $db->prepare("SELECT * FROM ban_yc WHERE trang_thai='cho' ORDER BY tao_luc ASC LIMIT ?");
+    $st->bindValue(1, max(1, min(8, $toiDa)), PDO::PARAM_INT); $st->execute();
+    $out = [];
+    foreach ($st->fetchAll() as $r) {
+        $u = $db->prepare("UPDATE ban_yc SET trang_thai='dang', nhan_luc=? WHERE id=? AND trang_thai='cho'");
+        $u->execute([$now, $r['id']]);
+        if ($u->rowCount() === 1) $out[] = ['id'=>$r['id'], 'loai'=>$r['loai'], 'thamSo'=>json_decode($r['tham_so'], true) ?: new stdClass()];
+    }
+    $ui = (int)hv_setting('ban_ui_luc', '0');
+    return ['yeuCau' => $out, 'nhanh' => $ui > 0 && time() - $ui <= 180];
+}
+/** Trạm gửi kết quả (dở dang hoặc cuối). Trả về huy=true nếu Tuấn đã bấm huỷ, để trạm dừng. */
+function hv_ban_tra(string $id, string $trangThai, $ketQua, int $ma): array {
+    hv_ban_migrate();
+    if (!in_array($trangThai, ['dang','xong','loi'], true)) throw new RuntimeException('trangThai phải là dang|xong|loi');
+    $j = json_encode($ketQua, JSON_UNESCAPED_UNICODE);
+    if ($j === false || strlen($j) > 2000000) $j = json_encode(['loi'=>'Kết quả quá lớn'], JSON_UNESCAPED_UNICODE);
+    $db = hv_db();
+    $st = $db->prepare("SELECT trang_thai FROM ban_yc WHERE id=?"); $st->execute([$id]); $tt = $st->fetchColumn();
+    if ($tt === false) return ['huy' => true, 'loi' => 'không có yêu cầu này'];
+    if ($tt === 'huy') return ['huy' => true];
+    $db->prepare("UPDATE ban_yc SET trang_thai=?, ket_qua=?, ma=?, cap_nhat_luc=?, xong_luc=? WHERE id=?")
+       ->execute([$trangThai, $j, $ma, hv_now(), $trangThai === 'dang' ? '' : hv_now(), $id]);
+    hv_set_setting('ban_tram_luc', (string)time());
+    return ['huy' => false];
+}
