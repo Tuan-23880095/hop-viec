@@ -292,6 +292,66 @@ function hv_agents(): array {
     return $out;
 }
 
+// ---------- Điều khiển train trên máy nhà ----------
+// Trang chỉ ghi yêu cầu vào CSDL. Trạm trên máy nhà (dieu-khien-train/tram_train.py) tự hỏi lấy, nên máy nhà không mở cổng nào.
+// Lệnh là danh sách cố định và trạm chỉ chạy việc đã khai sẵn trên máy nhà: không gửi được câu lệnh tuỳ ý.
+const HV_TRAIN_LENH = ['chay','dung','kiem_tra','bat_ollama','tat_ollama','nho_claude','nho_anti'];
+const HV_TRAIN_LENH_CHUNG = ['bat_ollama','tat_ollama']; // không gắn với một việc
+const HV_TRAIN_MAT_KET_NOI = 75;  // giây không có nhịp → coi như máy nhà tắt
+const HV_TRAIN_HAN = 90;          // lệnh chưa ai nhận sau ngần này giây thì bỏ, để máy mở lại không tự chạy lệnh cũ
+const HV_TRAIN_HAN_LAM = 2100;    // đã nhận mà quá 35 phút không báo lại
+
+function hv_train_db(): PDO {
+    static $ok = false; $db = hv_db();
+    if (!$ok) { $db->exec("CREATE TABLE IF NOT EXISTS lenh_train (id TEXT PRIMARY KEY, lenh TEXT NOT NULL, viec TEXT DEFAULT '', dong_y INTEGER DEFAULT 0,
+        trang_thai TEXT DEFAULT 'cho', ket_qua TEXT DEFAULT '', tao_luc INTEGER, nhan_luc INTEGER DEFAULT 0, xong_luc INTEGER DEFAULT 0)"); $ok = true; }
+    return $db;
+}
+function hv_train_don(): void {
+    $db = hv_train_db(); $t = time();
+    $db->prepare("UPDATE lenh_train SET trang_thai='het_han', xong_luc=?, ket_qua='Máy nhà không nhận kịp, lệnh đã bỏ.' WHERE trang_thai='cho' AND tao_luc < ?")->execute([$t, $t - HV_TRAIN_HAN]);
+    $db->prepare("UPDATE lenh_train SET trang_thai='khong_ro', xong_luc=?, ket_qua='Máy nhà đã nhận nhưng không báo lại. Xem trạng thái việc.' WHERE trang_thai='da_nhan' AND nhan_luc < ?")->execute([$t, $t - HV_TRAIN_HAN_LAM]);
+    $db->prepare("DELETE FROM lenh_train WHERE tao_luc < ?")->execute([$t - 90 * 86400]);
+}
+/** Dữ liệu cho tab Train. */
+function hv_train_xem(): array {
+    hv_train_don(); hv_set_setting('train_xem', (string)time());
+    $tram = json_decode(hv_setting('train_tram', '{}'), true) ?: []; $luc = (int)($tram['luc'] ?? 0);
+    return ['ket_noi' => $luc > 0 && time() - $luc <= HV_TRAIN_MAT_KET_NOI, 'luc' => $luc ? date('c', $luc) : '', 'tram' => $tram['tt'] ?? new stdClass(),
+            'lenh' => array_map(fn($r) => array_merge($r, ['tao_luc' => date('c', (int)$r['tao_luc'])]), hv_train_db()->query("SELECT id,lenh,viec,trang_thai,ket_qua,tao_luc FROM lenh_train ORDER BY tao_luc DESC, rowid DESC LIMIT 12")->fetchAll())];
+}
+/** Tuấn bấm nút trên trang. */
+function hv_train_gui(string $lenh, string $viec, bool $dongY): array {
+    if (!in_array($lenh, HV_TRAIN_LENH, true)) throw new InvalidArgumentException('Lệnh không có trong danh sách');
+    $x = hv_train_xem();
+    if (!$x['ket_noi']) throw new RuntimeException('Máy nhà đang tắt hoặc trạm train chưa chạy, nên chưa gửi được lệnh');
+    if (in_array($lenh, HV_TRAIN_LENH_CHUNG, true)) $viec = '';
+    elseif (!in_array($viec, array_column((array)($x['tram']['viec'] ?? []), 'ten'), true)) throw new InvalidArgumentException('Máy nhà không có việc này');
+    $st = hv_train_db()->prepare("SELECT COUNT(*) FROM lenh_train WHERE trang_thai IN ('cho','da_nhan') AND lenh = ? AND viec = ?"); $st->execute([$lenh, $viec]);
+    if ((int)$st->fetchColumn() > 0) throw new RuntimeException('Lệnh này vừa gửi rồi, đang chờ máy nhà làm');
+    $id = hv_id('tr');
+    hv_train_db()->prepare("INSERT INTO lenh_train(id,lenh,viec,dong_y,tao_luc) VALUES(?,?,?,?,?)")->execute([$id, $lenh, $viec, $dongY ? 1 : 0, time()]);
+    hv_log('tuan', 'train_' . $lenh, '', $viec);
+    return hv_train_xem();
+}
+/** Trạm máy nhà báo trạng thái, nộp kết quả lệnh cũ và nhận lệnh mới (mỗi lệnh chỉ giao một lần). */
+function hv_train_tram(array $tt, array $ketQua): array {
+    $db = hv_train_db();
+    if (strlen((string)json_encode($tt)) > 60000) throw new InvalidArgumentException('Trạng thái quá dài');
+    hv_set_setting('train_tram', json_encode(['luc' => time(), 'tt' => $tt], JSON_UNESCAPED_UNICODE));
+    $st = $db->prepare("UPDATE lenh_train SET trang_thai=?, ket_qua=?, xong_luc=? WHERE id=? AND trang_thai IN ('da_nhan','khong_ro')");
+    foreach ($ketQua as $k) {
+        $st->execute([!empty($k['ok']) ? 'xong' : 'loi', mb_substr((string)($k['thong_bao'] ?? ''), 0, 1500), time(), (string)($k['id'] ?? '')]);
+        if ($st->rowCount()) hv_log('may-nha', !empty($k['ok']) ? 'train_xong' : 'train_loi', '', (string)($k['id'] ?? '') . ' ' . (string)($k['thong_bao'] ?? ''));
+    }
+    hv_train_don();
+    $ra = []; $nhan = $db->prepare("UPDATE lenh_train SET trang_thai='da_nhan', nhan_luc=? WHERE id=? AND trang_thai='cho'");
+    foreach ($db->query("SELECT id,lenh,viec,dong_y FROM lenh_train WHERE trang_thai='cho' ORDER BY tao_luc, rowid")->fetchAll() as $r) {
+        $nhan->execute([time(), $r['id']]); if ($nhan->rowCount()) $ra[] = ['id'=>$r['id'], 'lenh'=>$r['lenh'], 'viec'=>$r['viec'], 'dong_y'=>(bool)$r['dong_y']];
+    }
+    return ['lenh' => $ra, 'dang_xem' => time() - (int)hv_setting('train_xem', '0') < 30];
+}
+
 // ---------- Cài đặt (lưu trong CSDL, ngoài thư mục deploy) ----------
 function hv_setting(string $k, string $default = ''): string {
     $st = hv_db()->prepare('SELECT value FROM settings WHERE key = ?'); $st->execute([$k]);

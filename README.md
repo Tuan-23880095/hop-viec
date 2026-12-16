@@ -61,6 +61,17 @@ File sản phẩm để trên Google Drive, ghi link vào `resultLink`. Tiêu ha
 - **✨ Gợi ý điền**: gửi mô tả thô cho Gemini (key dán ở ⚙ Cài đặt, lưu trong CSDL ngoài thư mục deploy), điền sẵn nhóm/giao cho/ưu tiên/hạn/mô tả theo quy tắc phân loại; Tuấn xem lại rồi bấm Thêm việc. Token Gemini dùng được cộng vào tab Tiêu hao.
 - **Nhờ Claude điền**: thêm việc thô với `who=claude`, nhãn `[Claude phân loại]`; quản gia Claude phân loại trong phiên sáng (skill `tuan-phan-tich-viec-moi`).
 
+## Tab Train
+
+Điều khiển việc train trên máy nhà từ trang: chạy, tạm dừng, chạy tiếp, kiểm tra dữ liệu, bật/tắt Ollama, mở Claude hoặc Antigravity trên máy nhà.
+
+- Trạm `tram_train.py` trên máy nhà (thư mục `dieu-khien-train`) tự hỏi trang qua công cụ MCP `tram_train`; máy nhà không mở cổng. Cài một lần bằng `CAI-TRAM-HOP-VIEC.bat`.
+- Chỉ phiên đăng nhập bằng mật khẩu gửi được lệnh. API key và MCP token của agent thì không.
+- Lệnh thuộc danh sách cố định và chỉ áp dụng cho việc đã khai trên máy nhà. Lệnh chưa ai nhận sau 90 giây thì bỏ.
+- Dữ liệu nằm trong SQLite sẵn có (bảng `lenh_train`, hai khoá `train_*` trong `settings`).
+
+Kiểm tra tự động: `php tests/train_test.php` (cũng chạy trên mỗi pull request).
+
 ## API nhanh
 
 ```

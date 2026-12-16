@@ -119,6 +119,14 @@ td.r,th.r{text-align:right}
 .toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 .hint{font-size:12px;color:var(--muted)}
+#train-box{display:grid;gap:12px}
+.trmay,.trviec{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.trmay{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 20px}
+.trviec{display:grid;gap:8px;min-width:0}
+.trdau{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;overflow-wrap:anywhere}
+.trnut{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.trnut button{min-height:38px}
+.trnut button:disabled{opacity:.5;cursor:default}
 .who-claude{--who:var(--c-claude)}.who-gemini{--who:var(--c-gemini)}.who-notebooklm{--who:var(--c-notebooklm)}.who-antigravity{--who:var(--c-antigravity)}.who-spark{--who:var(--c-spark)}.who-ba-sau{--who:var(--c-ba-sau)}.who-co-van{--who:var(--c-co-van)}.who-tuan{--who:var(--c-tuan)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 body{margin:0}img{max-width:100%}[hidden]{display:none!important}
@@ -161,6 +169,7 @@ button.link{border:0;background:none;color:var(--accent);padding:2px 0;font-weig
     <button role="tab" aria-selected="false" data-tab="review" id="tab-review">Chờ duyệt<span class="badge" id="review-badge" hidden></span></button>
     <button role="tab" aria-selected="false" data-tab="projects" id="tab-projects">Dự án</button>
     <button role="tab" aria-selected="false" data-tab="usage" id="tab-usage">Tiêu hao</button>
+    <button role="tab" aria-selected="false" data-tab="train" id="tab-train">Train</button>
   </nav>
   <a class="oppm-nav" id="oppm-nav" href="oppm.php" title="Ma trận OPPM của dự án">OPPM ↗</a>
   <div class="spacer"></div>
@@ -217,6 +226,8 @@ button.link{border:0;background:none;color:var(--accent);padding:2px 0;font-weig
     </div>
     <div class="plist" id="plist"></div>
   </section>
+
+  <section id="sec-train" hidden><div id="train-box" aria-live="polite"></div></section>
 
   <section id="sec-usage" hidden>
     <div class="usage-grid">
@@ -471,11 +482,12 @@ async function reviewAct(id,decision){
 }
 function selectTab(name){
   tab=name;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===name));
-  ["tasks","review","projects","usage"].forEach(s=>$("#sec-"+s).hidden=s!==name);try{localStorage.setItem("hv-tab",name)}catch{};renderAll();
+  ["tasks","review","projects","usage","train"].forEach(s=>$("#sec-"+s).hidden=s!==name);try{localStorage.setItem("hv-tab",name)}catch{};renderAll();if(name==="train"&&!$("#app").hidden)loadTrain();
 }
 function syncOppmNav(){const fp=$("#f-project")?.value||"";$("#oppm-nav").href=fp?oppmUrl(fp):"oppm.php";}
 function applyHash(){
   const h=decodeURIComponent(location.hash||"");
+  if(h==="#train"){selectTab("train");return;}
   if(h==="#duyet"){selectTab("review");window.scrollTo({top:0});return;}
   let m=h.match(/^#duyet-([A-Za-z0-9_-]+)$/);
   if(m){selectTab("review");flashId=m[1];renderReview();const c=document.getElementById("duyet-"+m[1]);
@@ -531,6 +543,40 @@ async function write(ref,data,msg){ // ref = {action, method, qs}
   try{await api(ref.action,ref.method||"POST",data,ref.qs||{});if(msg)toast(msg);await refresh();}
   catch(e){toast("Ghi thất bại: "+e.message);}
 }
+// ---------- Tab Train: điều khiển việc train trên máy nhà ----------
+const TRST={dang_khoi_dong:["Đang khởi động","var(--warn)"],dang_chay:["Đang chạy","var(--good)"],dang_dung:["Đang lưu để dừng","var(--warn)"],tam_dung:["Đã tạm dừng","var(--muted)"],xong:["Đã xong","var(--accent)"],loi:["Dừng vì lỗi","var(--bad)"],ngat:["Bị ngắt đột ngột","var(--bad)"],chua:["Chưa chạy lần nào","var(--muted)"]};
+const TRLENH={chay:"Chạy",dung:"Tạm dừng",kiem_tra:"Kiểm tra dữ liệu",bat_ollama:"Bật Ollama",tat_ollama:"Tắt Ollama",nho_claude:"Nhờ Claude",nho_anti:"Nhờ Antigravity"};
+const TRKQ={cho:"đang chờ máy nhà nhận",da_nhan:"máy nhà đang làm",xong:"xong",loi:"không làm được",het_han:"hết hạn",khong_ro:"không rõ kết quả"};
+let train=null;
+async function loadTrain(){try{train=await api("train");}catch(e){train={loi:e.message};}renderTrain();}
+function renderTrain(){
+  const el=$("#train-box"); if(!el)return;
+  if(!train){el.innerHTML='<div class="hint">Đang tải…</div>';return;}
+  if(train.loi){el.innerHTML=`<div class="empty"><b>Không đọc được trạng thái train</b><span>${esc(train.loi)}</span></div>`;return;}
+  const m=train.tram||{}, on=train.ket_noi, cho=(l,v)=>(train.lenh||[]).some(x=>x.lenh===l&&x.viec===v&&(x.trang_thai==="cho"||x.trang_thai==="da_nhan"));
+  const nut=(l,v,chu,ok,cls="")=>`<button data-tr="${l}" data-viec="${esc(v)}" class="${cls}" ${on&&ok&&!cho(l,v)?"":"disabled"}>${cho(l,v)?"Đang gửi…":chu}</button>`;
+  const viec=m.viec||[];
+  el.innerHTML=`<div class="trmay"><div><b style="color:${on?"var(--good)":"var(--bad)"}">${on?"Máy nhà đang kết nối":"Máy nhà chưa kết nối"}</b>
+      <div class="hint">${on?(m.gpu||[]).map(g=>`Card ${esc(g.so)}: <span class="num">${esc(g.dung)}/${esc(g.tong)} GB</span>, ${esc(g.nhiet)}°C`).join(" · "):(train.luc?"Lần cuối thấy máy lúc "+esc(fmtWhen(train.luc))+". ":"")+"Mở máy và đăng nhập Windows, trang sẽ tự nhận."}</div></div>
+    <div class="trnut">${m.ollama?nut("tat_ollama","","Tắt Ollama",true):nut("bat_ollama","","Bật Ollama",true)}<span class="hint">Ollama ${on?(m.ollama?"đang bật":"đang tắt"):"chưa rõ"}</span></div></div>
+  ${viec.map(v=>{const [n,mau]=TRST[v.tinh_trang]||[v.tinh_trang,"var(--muted)"], chay=["dang_khoi_dong","dang_chay","dang_dung"].includes(v.tinh_trang), pt=v.tong?Math.min(100,100*v.da/v.tong):0;
+    return `<div class="trviec"><div class="trdau"><b>${esc(v.ten)}</b><span style="color:${mau};font-weight:600">${esc(n)}${on?"":" (lần cuối thấy)"}</span></div>
+      <div class="hint">${esc(v.mo_ta)}</div>
+      ${v.tong?`<div class="meter"><div class="lbl"><span class="num">${fmt(v.da)}/${fmt(v.tong)} ${esc(v.don_vi)}</span><span class="num">${pt.toFixed(0)}%${v.con_phut!=null?`, còn khoảng ${fmt(v.con_phut)} phút`:""}</span></div><div class="trk"><i style="width:${pt}%"></i></div></div>`:""}
+      ${v.chi_tiet?`<div class="hint" style="white-space:pre-line">${esc(v.chi_tiet)}</div>`:""}${v.loi?`<div style="color:var(--bad);font-size:13px">${esc(v.loi)}</div>`:""}
+      <div class="trnut">${chay?nut("dung",v.ten,"⏸ Tạm dừng",v.tinh_trang!=="dang_dung","primary"):nut("chay",v.ten,["chua","xong"].includes(v.tinh_trang)?"▶ Chạy":"▶ Chạy tiếp",true,"primary")}
+        ${nut("kiem_tra",v.ten,"Kiểm tra dữ liệu",!chay)}${nut("nho_claude",v.ten,"Nhờ Claude",true)}${nut("nho_anti",v.ten,"Nhờ Antigravity",true)}</div></div>`}).join("")||'<div class="empty"><b>Chưa có việc train nào</b><span>Danh sách việc lấy từ máy nhà.</span></div>'}
+  <div class="hint">“Nhờ Claude” và “Nhờ Antigravity” mở cửa sổ trên màn hình máy nhà để xử lý lỗi hoặc làm bước kế tiếp. Chạy tiếp thì không cần.</div>
+  <div class="tablewrap"><table><tr><th>Lúc</th><th>Lệnh</th><th>Việc</th><th>Kết quả</th></tr>${(train.lenh||[]).map(x=>`<tr><td class="num">${esc(fmtWhen(x.tao_luc))}</td><td>${esc(TRLENH[x.lenh]||x.lenh)}</td><td>${esc(x.viec)}</td><td style="white-space:pre-line">${x.trang_thai==="xong"&&x.ket_qua?"":`<b>${esc(TRKQ[x.trang_thai]||x.trang_thai)}</b> `}${esc(x.ket_qua)}</td></tr>`).join("")||'<tr><td colspan="4" class="hint">Chưa gửi lệnh nào.</td></tr>'}</table></div>`;
+}
+async function trainLenh(lenh,viec){
+  const v=((train.tram||{}).viec||[]).find(x=>x.ten===viec)||{}; let dong_y=false;
+  if(lenh==="chay"&&v.canh_bao){if(!confirm(v.canh_bao+"\n\nVẫn chạy?"))return;dong_y=true;}
+  if(lenh==="tat_ollama"&&!confirm("Tắt Ollama thì Thợ GPU và các công cụ khác không gọi được mô hình. Vẫn tắt?"))return;
+  try{train=await api("train","POST",{lenh,viec,dong_y});toast("Đã gửi lệnh, chờ máy nhà nhận");}catch(e){toast(e.message);}
+  renderTrain();
+}
+
 async function refresh(){
   try{
     const [t,p,u,b,ag,oi]=await Promise.all([api("tasks","GET",null,{includeDone:"1"}),api("projects"),api("usage","GET",null,{days:40}),api("budgets"),api("agents").catch(()=>({})),api("oppm_index").catch(()=>({plans:{},tasks:{}}))]);
@@ -542,10 +588,10 @@ async function refresh(){
 function showLogin(){$("#login").hidden=false;$("#app").hidden=true;}
 function setRO(){document.querySelectorAll("button.primary,#d-del").forEach(b=>b.disabled=true);$("#conn").textContent="Chỉ xem (không có quyền ghi)";$("#conn").classList.add("off")}
 
-function renderAll(){renderStrip();renderAgents();if(tab==="tasks"){renderBoard();renderDrawer()}else{$("#drawer").hidden=true;$("#main").classList.remove("with-drawer")}if(tab==="review")renderReview();if(tab==="projects")renderProjects();if(tab==="usage")renderUsage();}
+function renderAll(){renderStrip();renderAgents();if(tab==="tasks"){renderBoard();renderDrawer()}else{$("#drawer").hidden=true;$("#main").classList.remove("with-drawer")}if(tab==="review")renderReview();if(tab==="projects")renderProjects();if(tab==="usage")renderUsage();if(tab==="train")renderTrain();}
 
 function wire(){
-  document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{selectTab(b.dataset.tab);history.replaceState(null,"",location.pathname+(b.dataset.tab==="review"?"#duyet":""))});
+  document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{selectTab(b.dataset.tab);history.replaceState(null,"",location.pathname+({review:"#duyet",train:"#train"}[b.dataset.tab]||""))});
   $("#strip").addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)location.hash=g.dataset.go});
   $("#strip").addEventListener("keydown",e=>{const g=e.target.closest("[data-go]");if(g&&e.key==="Enter")location.hash=g.dataset.go});
   window.addEventListener("hashchange",applyHash);
@@ -568,6 +614,7 @@ function wire(){
   });
   $("#board").addEventListener("click",e=>{if(e.target.closest("[data-gap],[data-gap-huy]"))return;const c=e.target.closest(".card");if(!c)return;sel=c.dataset.id;renderBoard();renderDrawer()});
   $("#board").addEventListener("keydown",e=>{if(e.key==="Enter"){const c=e.target.closest(".card");if(c){sel=c.dataset.id;renderBoard();renderDrawer()}}});
+  $("#train-box").addEventListener("click",e=>{const b=e.target.closest("[data-tr]");if(b&&!b.disabled){b.disabled=true;trainLenh(b.dataset.tr,b.dataset.viec).finally(renderTrain);}});
   $("#nt-add").onclick=async()=>{
     const title=$("#nt-title").value.trim();if(!title){toast("Nhập tên việc");return;}
     await write({action:"tasks"},{title,projectId:$("#nt-project").value,group:$("#nt-group").value,who:$("#nt-who").value,priority:+$("#nt-pri").value,due:$("#nt-due").value||"",desc:$("#nt-desc").value},"Đã thêm việc");
@@ -623,6 +670,8 @@ async function start(){
   await refresh();
   applyHash();
   setInterval(()=>{if(document.visibilityState==="visible")refresh()},60000);
+  if(tab==="train")loadTrain();
+  setInterval(()=>{if(tab==="train"&&document.visibilityState==="visible"&&!$("#app").hidden)loadTrain()},4000);
   let dauVet="";
   setInterval(async()=>{if(document.visibilityState!=="visible")return;await loadAgents();
     const v=JSON.stringify([agents.map(a=>[a.state,a.taskId,a.cho]),Object.values(hangDoi).flat().map(x=>[x.id,x.status])]);
