@@ -61,6 +61,14 @@ File sản phẩm để trên Google Drive, ghi link vào `resultLink`. Tiêu ha
 - **✨ Gợi ý điền**: gửi mô tả thô cho Gemini (key dán ở ⚙ Cài đặt, lưu trong CSDL ngoài thư mục deploy), điền sẵn nhóm/giao cho/ưu tiên/hạn/mô tả theo quy tắc phân loại; Tuấn xem lại rồi bấm Thêm việc. Token Gemini dùng được cộng vào tab Tiêu hao.
 - **Nhờ Claude điền**: thêm việc thô với `who=claude`, nhãn `[Claude phân loại]`; quản gia Claude phân loại trong phiên sáng (skill `tuan-phan-tich-viec-moi`).
 
+## Tab Hướng dẫn (quên thì tra ở đây)
+
+`https://hopviec.diemdanhsv.com/#huong-dan`: mỗi công cụ, tính năng một mục, gồm dùng để làm gì, địa chỉ cần mở, file `.bat` cần bấm, các bước và cách xử lý khi lỗi. Có ô tìm (gõ không dấu cũng được), bấm đường dẫn để chép, mỗi mục có link riêng `#huong-dan-<id>` (ví dụ `#huong-dan-train`).
+
+- Dữ liệu nằm trong `public_html/huong_dan.php` (mảng PHP, mỗi mục một khối). Trang đọc qua `api.php?action=huong_dan` nên phải đăng nhập (hoặc API key của agent); mở thẳng tệp thì 404.
+- **Quy ước:** làm công cụ hay tính năng mới thì thêm hoặc sửa mục trong `huong_dan.php` ngay trong cùng pull request. Xem `CLAUDE.md`.
+- Không ghi mật khẩu, API key, MCP token vào hướng dẫn. Kiểm tra: `php tests/huong_dan_test.php`.
+
 ## Tab Train
 
 Điều khiển việc train trên máy nhà từ trang: chạy, tạm dừng, chạy tiếp, kiểm tra dữ liệu, bật/tắt Ollama, mở Claude hoặc Antigravity trên máy nhà.

@@ -9,3 +9,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: php -v && for f in public_html/*.php; do php -l "$f"; done
       - run: php tests/train_test.php
+      - run: php tests/huong_dan_test.php
