@@ -166,6 +166,7 @@ button.link{border:0;background:none;color:var(--accent);padding:2px 0;font-weig
 .gs-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .gs-kpi div{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:grid;gap:2px}
 .gs-kpi b{font-size:1.35rem;font-variant-numeric:tabular-nums}.gs-kpi span{font-size:.8rem;opacity:.75}
+.pc-tom{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.95rem;margin:2px 0 10px}.pc-tom b{font-variant-numeric:tabular-nums}.pc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}.pc{border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;display:grid;gap:2px;background:var(--panel);min-width:0}.pc h3{margin:0 0 4px;font-size:.9rem;overflow-wrap:anywhere}.pc .r{display:flex;justify-content:space-between;gap:8px;font-size:.85rem}.pc .r b{font-variant-numeric:tabular-nums;white-space:nowrap}.pc .r i{opacity:.6;font-style:normal;font-size:.75rem;margin-left:4px}.pc .nong b,.pc-tom .nong b{color:var(--warn)}.pc .qua b,.pc-tom .qua b{color:var(--bad)}
 .gs-kpi .xau b{color:#b42318}.gs-moi{font-size:.85rem;opacity:.8}.gs-moi.off{color:#b42318;opacity:1;font-weight:600}
 @media(min-width:900px){.gs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 tr.gs-loi td{background:rgba(180,35,24,.07)}
@@ -378,6 +379,12 @@ tr.gs-loi td{background:rgba(180,35,24,.07)}
         <h2>Máy nhà — mô hình cục bộ hôm nay</h2>
         <div class="gs-moi" id="gs-moi">Đang tải…</div>
         <div class="gs-kpi" id="gs-kpi"></div>
+      </div>
+      <div class="panel" style="grid-column:1/-1">
+        <h2>Nhiệt độ &amp; phần cứng máy nhà</h2>
+        <div class="pc-tom" id="gs-pc-tom"></div>
+        <div class="pc-grid" id="gs-pc"></div>
+        <p class="hint">Số đo từ LibreHardwareMonitor trên máy nhà, gửi kèm gói giám sát ~1 phút/lần. <b style="color:var(--warn)">Vàng</b> = nóng, <b style="color:var(--bad)">đỏ</b> = quá nóng (CPU ≥ 80/90°C, lõi GPU ≥ 80/87°C, điểm nóng GPU ≥ 90/100°C, SSD ≥ 70/80°C, cảm biến mainboard ≥ 60/75°C). "cao nhất" = cao nhất từ lúc LibreHardwareMonitor chạy.</p>
       </div>
       <div class="panel"><h2>Theo model (7 ngày)</h2><div class="tablewrap"><table id="gs-model"></table></div></div>
       <div class="panel"><h2>Theo agent (7 ngày)</h2><div class="tablewrap"><table id="gs-agent"></table></div>
@@ -860,6 +867,27 @@ function gsBang(id,rows,ten){
   $(id).innerHTML=`<tr><th>${ten}</th><th class="r">Lượt</th><th class="r">Token vào</th><th class="r">Token ra</th><th class="r">Thời gian</th><th class="r">Token/giây</th><th class="r">Lỗi</th></tr>`+
     ((rows||[]).map(r=>`<tr class="${r.loi?"gs-loi":""}"><td>${esc(r.khoa||"(trống)")}</td><td class="r num">${gsN(r.luot)}</td><td class="r num">${gsN(r.vao)}</td><td class="r num">${gsN(r.ra)}</td><td class="r num">${gsGiay(r.giay)}</td><td class="r num">${r.toc==null?"–":r.toc}</td><td class="r num">${gsN(r.loi)}</td></tr>`).join("")||`<tr><td colspan="7" class="hint">Chưa có dữ liệu.</td></tr>`);
 }
+const PC_TEN={nhiet:{"CPU Package":"Cả chip CPU","Core Max":"Nhân nóng nhất","Core Average":"Trung bình các nhân","GPU Core":"Lõi GPU","GPU Hot Spot":"Điểm nóng GPU","GPU Memory Junction":"Bộ nhớ VRAM","Composite Temperature":"Nhiệt độ ổ","Temperature":"Nhiệt độ ổ","CPU Core":"CPU (cảm biến main)"},
+  tai:{"CPU Total":"Tải CPU","GPU Core":"Tải lõi GPU","GPU Memory Controller":"Tải bộ điều khiển VRAM","GPU Memory":"VRAM đã dùng","Memory":"RAM đã dùng","Used Space":"Dung lượng đã dùng"},
+  cong_suat:{"CPU Package":"Công suất CPU","GPU Package":"Công suất GPU","GPU Power":"Công suất GPU"},
+  du_lieu:{"Memory Used":"RAM đang dùng","Memory Available":"RAM còn trống","GPU Memory Used":"VRAM đang dùng","GPU Memory Total":"VRAM tổng"}};
+const PC_LOAI={cpu:["🧠","CPU",1],gpu:["🎮","GPU",2],mainboard:["🧩","Mainboard",3],ram:["💾","RAM",4],ssd:["💽","Ổ đĩa",5],khac:["⚙","Khác",6]};
+const PC_KIEU={nhiet:1,quat:2,tai:3,cong_suat:4,du_lieu:5};
+function pcTen(c){const m=PC_TEN[c.k]||{};if(m[c.t])return m[c.t];if(c.k==="quat")return c.t.replace(/^GPU Fan /,"Quạt ").replace(/^Fan #/,"Quạt main ");if(c.k==="nhiet")return c.t.replace(/^Temperature #/,"Cảm biến main ");return c.t;}
+function pcSo(v){return v==null?"–":Number(v).toLocaleString("vi-VN",{minimumFractionDigits:Math.abs(v)>=100?0:1,maximumFractionDigits:Math.abs(v)>=100?0:1});}
+function renderPhanCung(pc){
+  const box=$("#gs-pc"),tom=$("#gs-pc-tom");
+  if(!pc){tom.textContent="Chưa có số đo phần cứng (trạm đếm Ollama trên máy nhà chưa gửi).";box.innerHTML="";return;}
+  if(pc.loi){tom.textContent="⚠ "+pc.loi;box.innerHTML="";return;}
+  const ds=(pc.thiet_bi||[]).slice().sort((a,b)=>(PC_LOAI[a.loai]||PC_LOAI.khac)[2]-(PC_LOAI[b.loai]||PC_LOAI.khac)[2]);
+  const cao={};ds.forEach(tb=>tb.cb.filter(c=>c.k==="nhiet").forEach(c=>{const l=tb.loai;if(!cao[l]||c.v>cao[l].v)cao[l]=c;}));
+  tom.innerHTML=Object.entries(cao).sort((a,b)=>(PC_LOAI[a[0]]||PC_LOAI.khac)[2]-(PC_LOAI[b[0]]||PC_LOAI.khac)[2])
+    .map(([l,c])=>`<span class="${c.m||""}">${(PC_LOAI[l]||PC_LOAI.khac)[0]} ${(PC_LOAI[l]||PC_LOAI.khac)[1]} nóng nhất <b>${pcSo(c.v)}°C</b></span>`).join("")
+    +`<span class="hint">đo lúc ${esc(fmtWhen(pc.luc))}</span>`;
+  box.innerHTML=ds.map(tb=>{const [ic,ten]=PC_LOAI[tb.loai]||PC_LOAI.khac;
+    const cb=tb.cb.slice().sort((a,b)=>(PC_KIEU[a.k]||9)-(PC_KIEU[b.k]||9));
+    return `<div class="pc"><h3>${ic} ${esc(tb.ten)} <span class="hint">${esc(ten)}</span></h3>`+cb.map(c=>`<div class="r ${c.m||""}"><span>${esc(pcTen(c))}</span><b>${pcSo(c.v)} ${esc(c.dv)}${c.max!=null&&c.k==="nhiet"?`<i>cao nhất ${pcSo(c.max)}</i>`:""}</b></div>`).join("")+`</div>`;}).join("");
+}
 function renderGiamSat(){
   const g=giamSat||{}, goi=g.goi||{}, d=goi.dem||{}, th=goi.tong_hop||{};
   const moi=$("#gs-moi");
@@ -868,6 +896,7 @@ function renderGiamSat(){
   const hn=(th.theo_ngay||[]).find(r=>r.khoa===(d.ngay||new Date().toLocaleDateString("sv-SE")))||{};
   $("#gs-kpi").innerHTML=[["Đang sinh chữ",d.dang?d.dang+" việc · "+(d.toc||0)+" tok/s":"rảnh"],["Lượt gọi",gsN(d.luot)],["Token ra",gsN(d.ra)],["Token vào",gsN(d.vao)],
     ["Thời gian GPU",gsGiay(hn.giay)],["Lỗi",gsN(hn.loi||0),hn.loi?"xau":""]].map(([a,b,c])=>`<div class="${c||""}"><b>${b}</b><span>${a}</span></div>`).join("");
+  renderPhanCung((goi.may||{}).phan_cung);
   gsBang("#gs-model",th.theo_model,"Model");gsBang("#gs-agent",th.theo_agent,"Agent");gsBang("#gs-ngay",th.theo_ngay,"Ngày");gsBang("#gs-viec",th.theo_viec,"Việc");
   $("#gs-goi").innerHTML=`<tr><th>Lúc</th><th>Model</th><th>Agent</th><th>Việc</th><th class="r">Vào</th><th class="r">Ra</th><th class="r">Giây</th><th>Kết quả</th></tr>`+
     ((goi.gan_day||[]).map(r=>{const loi=r.ma!==200||r.loi;return`<tr class="${loi?"gs-loi":""}"><td class="num">${esc((r.bat_dau||"").slice(5,16))}</td><td>${esc(r.model)}</td><td>${esc(r.agent||"–")}</td><td>${esc(r.viec||"")}</td><td class="r num">${gsN(r.vao)}</td><td class="r num">${gsN(r.ra)}</td><td class="r num">${r.giay}</td><td>${loi?esc((r.ma!==200?r.ma+" ":"")+(r.loi||"")):"ok"}</td></tr>`}).join("")||`<tr><td colspan="8" class="hint">Chưa có lượt gọi.</td></tr>`);

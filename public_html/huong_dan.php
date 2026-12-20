@@ -234,7 +234,7 @@ return [
         'id' => 'giam-sat-langfuse',
         'ten' => 'Giám sát mô hình cục bộ (tab Giám sát, sổ gọi, Langfuse)',
         'nhom' => 'may-nha',
-        'dung_de' => 'Xem mọi lượt gọi Ollama trên máy nhà: ai gọi (tên script), việc nào, model, token, thời gian, lỗi; Langfuse lưu thêm nội dung hỏi/đáp để thanh tra, chấm điểm.',
+        'dung_de' => 'Xem mọi lượt gọi Ollama trên máy nhà: ai gọi (tên script), việc nào, model, token, thời gian, lỗi; Langfuse lưu thêm nội dung hỏi/đáp để thanh tra, chấm điểm. Khung "Nhiệt độ & phần cứng máy nhà" hiện nhiệt độ, quạt, tải, công suất của CPU, 2 GPU, mainboard, RAM, ổ đĩa (từ LibreHardwareMonitor).',
         'mo' => [
             ['Tab Giám sát trên Hộp việc (số liệu, cập nhật mỗi phút)', 'https://hopviec.diemdanhsv.com/'],
             ['Sổ gọi ngay trên máy nhà', 'http://127.0.0.1:11499/bang'],
@@ -252,10 +252,11 @@ return [
         ],
         'loi' => [
             ['Tab Giám sát báo mất kết nối', 'Trạm đếm Ollama trên máy nhà không chạy: chạy lại lối tắt "Tram dem Ollama" trong shell:startup hoặc khởi động lại máy.'],
+            ['Khung Nhiệt độ báo "Không đọc được LibreHardwareMonitor"', 'LibreHardwareMonitor chưa chạy hoặc tắt máy chủ web: mở LibreHardwareMonitor (tác vụ "LibreHardwareMonitor (bo dem token)" tự chạy khi đăng nhập), bật Options → Remote Web Server cổng 8085.'],
             ['Langfuse không mở được trang 3100', 'Docker Desktop chưa chạy hoặc Langfuse đã tắt: mở Docker Desktop rồi bấm BAT-LANGFUSE.bat.'],
         ],
         'nguon' => 'Project chat-claude-anti: claude/so-tay-dieu-hanh.md (việc 9, 11); mã trạm: C:\\Users\\Quoc_\\.tieu-hao\\tram_dem_ollama.pyw',
-        'cap_nhat' => '2026-12-17',
+        'cap_nhat' => '2026-12-20',
     ],
     [
         'id' => 'ba-sau-offline',
