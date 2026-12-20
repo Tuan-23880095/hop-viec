@@ -874,7 +874,7 @@ const PC_TEN={nhiet:{"CPU Package":"Cả chip CPU","Core Max":"Nhân nóng nhấ
 const PC_LOAI={cpu:["🧠","CPU",1],gpu:["🎮","GPU",2],mainboard:["🧩","Mainboard",3],ram:["💾","RAM",4],ssd:["💽","Ổ đĩa",5],khac:["⚙","Khác",6]};
 const PC_KIEU={nhiet:1,quat:2,tai:3,cong_suat:4,du_lieu:5};
 function pcTen(c){const m=PC_TEN[c.k]||{};if(m[c.t])return m[c.t];if(c.k==="quat")return c.t.replace(/^GPU Fan /,"Quạt ").replace(/^Fan #/,"Quạt main ");if(c.k==="nhiet")return c.t.replace(/^Temperature #/,"Cảm biến main ");return c.t;}
-function pcSo(v){return v==null?"–":(Math.abs(v)>=100?Math.round(v):(+v).toFixed(1)).toLocaleString("vi-VN");}
+function pcSo(v){return v==null?"–":Number(v).toLocaleString("vi-VN",{minimumFractionDigits:Math.abs(v)>=100?0:1,maximumFractionDigits:Math.abs(v)>=100?0:1});}
 function renderPhanCung(pc){
   const box=$("#gs-pc"),tom=$("#gs-pc-tom");
   if(!pc){tom.textContent="Chưa có số đo phần cứng (trạm đếm Ollama trên máy nhà chưa gửi).";box.innerHTML="";return;}
