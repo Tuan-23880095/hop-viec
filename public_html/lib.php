@@ -77,10 +77,10 @@ function hv_migrate(PDO $pdo): void {
 }
 
 const HV_USAGE_KEYS = ['claude_tokens','opus_tokens','gemini_tokens','agy_credits','nlm_queries','spark_tasks','local_calls'];
-const HV_WHO = ['claude','gemini','notebooklm','antigravity','spark','ba-sau','co-van','tuan'];
+const HV_WHO = ['claude','gemini','notebooklm','antigravity','spark','ba-sau','ba-sau-offline','co-van','tuan'];
 const HV_STATUS = ['moi','dang_lam','cho_duyet','chan','xong'];
 const HV_GROUPS = ['nghien-cuu','giang-day','edtech','quan-ly'];
-const HV_GAP_WHO = ['ba-sau','claude','antigravity']; // agent chạy được ngay trên máy nhà
+const HV_GAP_WHO = ['ba-sau','ba-sau-offline','claude','antigravity']; // agent chạy được ngay trên máy nhà
 const HV_AGENT_STATES = ['ranh','dang_lam','het_han_muc','chua_dang_nhap','tam_dung','loi'];
 
 function hv_now(): string { return date('c'); }
@@ -371,7 +371,8 @@ who (giao cho) — chọn tuyến rẻ nhất đủ làm:
 - notebooklm: đọc/tra cứu/tóm tắt tài liệu có sẵn trong notebook, trích dẫn, hỏi đáp trên tài liệu.
 - gemini: viết nháp, dịch, tóm tắt văn bản gửi kèm, soạn đề/bài tập hàng loạt, việc lặp theo mẫu.
 - antigravity: viết/sửa code, phát triển ứng dụng, đọc ảnh/PDF scan, phần cứng.
-- ba-sau: việc trên máy PC nhà, miễn phí: tóm tắt/phân loại/gắn nhãn hàng loạt (≥ 20 mục) bằng mô hình cục bộ, chép lời ghi âm/video (Whisper), tìm hoặc sắp xếp file trên máy, chạy script, cài phần mềm.
+- ba-sau: việc soạn nháp hàng loạt trên GPU máy nhà (Thợ GPU, tiêu đề [GPU]), miễn phí: tóm tắt/phân loại/gắn nhãn hàng loạt (≥ 20 mục) bằng mô hình cục bộ, chép lời ghi âm/video (Whisper), chạy script, cài phần mềm.
+- ba-sau-offline: thao tác ngắn trên máy PC nhà bằng mô hình cục bộ (0 token): tìm file, đọc/tóm tắt file, xếp/đổi tên/chuyển file vào thư mục, tạo file mới, mở app, xem trạng thái máy. Không ghi đè, không xoá, không chạy lệnh khi không có Tuấn.
 - spark: việc theo lịch trong Gmail/Calendar/Drive (gom email, nhắc hạn, cập nhật bảng).
 - claude: cần suy luận, lập luận, phản biện, duyệt chất lượng, viết phần khó nhất, quyết định thiết kế.
 - co-van: chỉ khi mô tả nói rõ là vấn đề khó lặp lại, mâu thuẫn ưu tiên, cần quyết định chiến lược.
@@ -794,4 +795,87 @@ function hv_ban_tra(string $id, string $trangThai, $ketQua, int $ma): array {
        ->execute([$trangThai, $j, $ma, hv_now(), $trangThai === 'dang' ? '' : hv_now(), $id]);
     hv_set_setting('ban_tram_luc', (string)time());
     return ['huy' => false];
+}
+// ---------- Ba Sáu offline trên web (tab "Ba Sáu offline") ----------
+// Trang ghi lệnh vào bso_lenh; trạm ba-sau-offline/tram_hop_viec.pyw trên máy nhà hỏi lấy (MCP bso_lay),
+// chạy trên GPU rồi gửi diễn biến về bso_tin và trạng thái vào setting bso_tt (MCP bso_bao). Máy nhà không mở cổng nào.
+// Lệnh chỉ là danh sách cố định; việc thầy gõ được trạm đưa cho mô hình cục bộ, công cụ của trạm tự chặn vùng cấm
+// và hỏi lại (hộp Có/Không trên trang) trước mọi thao tác rủi ro.
+const HV_BSO_LENH = ['gui','tiep','dung','hoan_tac','moi','tra_loi'];
+const HV_BSO_TIN = ['tl','buoc','kq','he','loi'];
+
+function hv_bso_migrate(): void {
+    static $xong = false; if ($xong) return; $xong = true;
+    hv_db()->exec("CREATE TABLE IF NOT EXISTS bso_lenh (id INTEGER PRIMARY KEY AUTOINCREMENT, lenh TEXT NOT NULL,
+        tham_so TEXT DEFAULT '{}', trang_thai TEXT DEFAULT 'cho', tao_luc TEXT)");
+    hv_db()->exec("CREATE TABLE IF NOT EXISTS bso_tin (id INTEGER PRIMARY KEY AUTOINCREMENT, loai TEXT NOT NULL,
+        noi_dung TEXT DEFAULT '', luc TEXT)");
+}
+/** Trang gửi một lệnh cho Ba Sáu offline. */
+function hv_bso_gui(string $lenh, array $ts, string $actor): array {
+    hv_bso_migrate();
+    if (!in_array($lenh, HV_BSO_LENH, true)) throw new RuntimeException('Lệnh không hợp lệ');
+    $db = hv_db();
+    $tuyChon = ['nghiKy' => !empty($ts['nghiKy']), 'canThan' => !empty($ts['canThan'])];
+    if ($lenh === 'gui') {
+        $v = trim((string)($ts['viec'] ?? ''));
+        if ($v === '') throw new RuntimeException('Chưa gõ việc cần làm');
+        if (mb_strlen($v) > 4000) throw new RuntimeException('Việc quá dài (tối đa 4000 ký tự)');
+        $ts = ['viec' => $v] + $tuyChon;
+        $db->prepare("INSERT INTO bso_tin(loai,noi_dung,luc) VALUES('thay',?,?)")->execute([$v, hv_now()]);
+        hv_log($actor, 'bso_gui', '', mb_substr($v, 0, 160));
+    } elseif ($lenh === 'tiep') { $ts = $tuyChon; }
+    elseif ($lenh === 'tra_loi') { $ts = ['co' => !empty($ts['co'])]; }
+    else { $ts = []; }
+    if ($lenh === 'moi') $db->exec("DELETE FROM bso_tin");
+    $db->prepare("DELETE FROM bso_lenh WHERE tao_luc < ?")->execute([date('c', time() - 86400)]);
+    $db->prepare("INSERT INTO bso_lenh(lenh,tham_so,trang_thai,tao_luc) VALUES(?,?,'cho',?)")
+       ->execute([$lenh, json_encode($ts, JSON_UNESCAPED_UNICODE), hv_now()]);
+    hv_set_setting('bso_ui_luc', (string)time());
+    return ['ok' => true];
+}
+/** Trang xem diễn biến mới (sau id $sau; 0 = 200 dòng gần nhất) + trạng thái + trạm còn kết nối không. */
+function hv_bso_xem(int $sau): array {
+    hv_bso_migrate();
+    hv_set_setting('bso_ui_luc', (string)time());
+    $db = hv_db();
+    if ($sau <= 0) $st = $db->query("SELECT * FROM (SELECT * FROM bso_tin ORDER BY id DESC LIMIT 200) ORDER BY id ASC");
+    else { $st = $db->prepare("SELECT * FROM bso_tin WHERE id > ? ORDER BY id ASC LIMIT 500"); $st->execute([$sau]); }
+    $tin = array_map(fn($r) => ['id' => (int)$r['id'], 'loai' => $r['loai'], 'noiDung' => $r['noi_dung'], 'luc' => $r['luc']], $st->fetchAll());
+    $l = (int)hv_setting('bso_tram_luc', '0');
+    return ['tin' => $tin, 'tt' => json_decode(hv_setting('bso_tt', '{}'), true) ?: new stdClass(),
+            'tram' => ['trucTuyen' => $l > 0 && time() - $l <= 45, 'tuoi' => $l ? time() - $l : null]];
+}
+/** Trạm lấy các lệnh đang chờ. nhanh = trang đang mở (hỏi lại sau ~2 giây thay vì ~15 giây). */
+function hv_bso_lay(): array {
+    hv_bso_migrate();
+    $db = hv_db();
+    hv_set_setting('bso_tram_luc', (string)time());
+    $db->prepare("UPDATE bso_lenh SET trang_thai='het' WHERE trang_thai='cho' AND tao_luc < ?")->execute([date('c', time() - 600)]);
+    $out = [];
+    foreach ($db->query("SELECT * FROM bso_lenh WHERE trang_thai='cho' ORDER BY id ASC LIMIT 20")->fetchAll() as $r) {
+        $u = $db->prepare("UPDATE bso_lenh SET trang_thai='da' WHERE id=? AND trang_thai='cho'");
+        $u->execute([$r['id']]);
+        if ($u->rowCount() === 1) $out[] = ['id' => (int)$r['id'], 'lenh' => $r['lenh'], 'thamSo' => json_decode($r['tham_so'], true) ?: new stdClass()];
+    }
+    $ui = (int)hv_setting('bso_ui_luc', '0');
+    return ['lenh' => $out, 'nhanh' => $ui > 0 && time() - $ui <= 180];
+}
+/** Trạm gửi diễn biến (tin[]) và trạng thái (tt: trangThai ranh|dang_lam|hoi|loi, cauHoi, conViec, ghiChu). */
+function hv_bso_bao(array $tin, array $tt): array {
+    hv_bso_migrate();
+    $db = hv_db(); $now = hv_now();
+    $st = $db->prepare("INSERT INTO bso_tin(loai,noi_dung,luc) VALUES(?,?,?)");
+    foreach (array_slice($tin, 0, 200) as $t) {
+        $loai = (string)($t['loai'] ?? 'he'); if (!in_array($loai, HV_BSO_TIN, true)) $loai = 'he';
+        $st->execute([$loai, mb_substr((string)($t['noiDung'] ?? ''), 0, 6000), $now]);
+    }
+    $db->exec("DELETE FROM bso_tin WHERE id <= (SELECT MAX(id) FROM bso_tin) - 2000");
+    if ($tt) {
+        $s = (string)($tt['trangThai'] ?? 'ranh'); if (!in_array($s, ['ranh','dang_lam','hoi','loi'], true)) $s = 'loi';
+        hv_set_setting('bso_tt', json_encode(['trangThai' => $s, 'cauHoi' => mb_substr((string)($tt['cauHoi'] ?? ''), 0, 1500),
+            'conViec' => !empty($tt['conViec']), 'ghiChu' => mb_substr((string)($tt['ghiChu'] ?? ''), 0, 200), 'luc' => $now], JSON_UNESCAPED_UNICODE));
+    }
+    hv_set_setting('bso_tram_luc', (string)time());
+    return ['ok' => true];
 }

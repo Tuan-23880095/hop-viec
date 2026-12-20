@@ -257,4 +257,32 @@ return [
         'nguon' => 'Project chat-claude-anti: claude/so-tay-dieu-hanh.md (việc 9, 11); mã trạm: C:\\Users\\Quoc_\\.tieu-hao\\tram_dem_ollama.pyw',
         'cap_nhat' => '2026-12-17',
     ],
+    [
+        'id' => 'ba-sau-offline',
+        'ten' => 'Ba Sáu offline (trợ lý điều khiển máy nhà, 0 token)',
+        'nhom' => 'may-nha',
+        'dung_de' => 'Giao việc thao tác ngắn trên máy nhà (tìm, đọc, tóm tắt, xếp/đổi tên/chuyển file, tạo file, mở app, xem máy) cho mô hình cục bộ trên 2×RTX 3060, không tốn token Claude.',
+        'mo' => [
+            ['Tab Ba Sáu offline (trò chuyện, hộp hỏi Có/Không ngay trên trang)', 'https://hopviec.diemdanhsv.com/#ba-sau-offline'],
+            ['Hộp việc: Giao cho = "Ba Sáu offline (GPU, 0 token)" hoặc bấm ⚡ Ba Sáu offline trên thẻ việc', 'https://hopviec.diemdanhsv.com/'],
+        ],
+        'bam' => [
+            ["$G\\ba-sau-offline\\ba_sau_offline.pyw", 'Cửa sổ trò chuyện trên máy nhà (lối tắt "Ba Sáu offline" ngoài Desktop): gõ việc, Enter; việc rủi ro hiện hộp hỏi Có/Không.'],
+            ["$G\\ba-sau-offline\\tram_hop_viec.pyw", 'Trạm nhận việc từ Hộp việc, tự chạy khi đăng nhập Windows (shell:startup → "Tram Ba Sau offline"). Chỉ mở tay khi đèn trạng thái báo mất kết nối.'],
+        ],
+        'buoc' => [
+            'Làm ngay: mở tab Ba Sáu offline, gõ việc, Enter. Việc rủi ro hiện hộp hỏi Có/Không trên trang; còn việc thì bấm Tiếp 5 bước.',
+            'Giao để làm sau: tạo việc, Giao cho = Ba Sáu offline (hoặc bấm ⚡ Ba Sáu offline để làm ngay). Mô tả ghi rõ thư mục / file cần làm.',
+            'Trạm nhận trong khoảng 10–60 giây, làm tối đa 3 giai đoạn × 5 bước trên GPU, rồi nộp Chờ duyệt theo khuôn KẾT QUẢ / VẤN ĐỀ / CẦN QUYẾT ĐỊNH.',
+            'Việc từ Hộp việc không có người bấm đồng ý nên ghi đè, xoá, chạy lệnh, dừng tiến trình bị trạm tự từ chối và ghi vào CẦN QUYẾT ĐỊNH; muốn làm phần đó thì mở cửa sổ Ba Sáu offline trên máy.',
+            'Thao tác chuyển/tạo file hoàn tác được bằng nút ↶ Hoàn tác trong cửa sổ Ba Sáu offline. Việc khó, dài vẫn giao Claude.',
+        ],
+        'loi' => [
+            ['Đèn Ba Sáu offline báo "Mất kết nối máy nhà"', 'Trạm không chạy: bấm tram_hop_viec.pyw (hoặc Kho ứng dụng → Trạm Hộp việc của Ba Sáu offline).'],
+            ['Việc nằm ở Mới mãi không ai nhận', 'Thợ GPU đang chạy việc [GPU] nên trạm chờ để khỏi tranh GPU; xem tab Giám sát hoặc cửa sổ "Ollama đang làm gì".'],
+            ['Việc chuyển sang Bị chặn', 'Trạm gặp lỗi: xem dòng [Ba Sáu offline lỗi …] cuối mô tả và tram-hop-viec.log trong thư mục ba-sau-offline.'],
+        ],
+        'nguon' => "Nhật ký từng việc: $G\\ba-sau-offline\\viec\\<mã việc>\\nhat-ky.md; công cụ và vùng cấm: $G\\ba-sau-offline\\cong_cu.py",
+        'cap_nhat' => '2026-12-20',
+    ],
 ];

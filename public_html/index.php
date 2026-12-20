@@ -8,19 +8,19 @@
 :root{
   --bg:#f3f4f2; --panel:#ffffff; --panel-2:#e9ebe7; --fg:#1b1f1d; --muted:#5f6764; --line:#d6dad5;
   --accent:#0f766e; --accent-ink:#ffffff; --warn:#b7791f; --bad:#b42318; --good:#1f7a3e;
-  --c-claude:#c2410c; --c-gemini:#1d4ed8; --c-notebooklm:#15803d; --c-antigravity:#6d28d9; --c-spark:#b45309; --c-co-van:#9f1239; --c-ba-sau:#0f766e; --c-tuan:#475569;
+  --c-claude:#c2410c; --c-gemini:#1d4ed8; --c-notebooklm:#15803d; --c-antigravity:#6d28d9; --c-spark:#b45309; --c-co-van:#9f1239; --c-ba-sau:#0f766e; --c-ba-sau-offline:#0F6B55; --c-tuan:#475569;
   --font-ui:"Be Vietnam Pro",system-ui,"Segoe UI",sans-serif; --font-num:"JetBrains Mono",ui-monospace,Consolas,monospace;
   --r:8px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#141716; --panel:#1d2120; --panel-2:#262b29; --fg:#e8eae7; --muted:#9aa39f; --line:#343a37;
   --accent:#2dd4bf; --accent-ink:#06211e; --warn:#f3b24a; --bad:#f87171; --good:#4ade80;
-  --c-claude:#fb923c; --c-gemini:#60a5fa; --c-notebooklm:#4ade80; --c-antigravity:#a78bfa; --c-spark:#fbbf24; --c-co-van:#fb7185; --c-ba-sau:#2dd4bf; --c-tuan:#94a3b8;
+  --c-claude:#fb923c; --c-gemini:#60a5fa; --c-notebooklm:#4ade80; --c-antigravity:#a78bfa; --c-spark:#fbbf24; --c-co-van:#fb7185; --c-ba-sau:#2dd4bf; --c-ba-sau-offline:#8FE0BD; --c-tuan:#94a3b8;
   color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#141716; --panel:#1d2120; --panel-2:#262b29; --fg:#e8eae7; --muted:#9aa39f; --line:#343a37;
   --accent:#2dd4bf; --accent-ink:#06211e; --warn:#f3b24a; --bad:#f87171; --good:#4ade80;
-  --c-claude:#fb923c; --c-gemini:#60a5fa; --c-notebooklm:#4ade80; --c-antigravity:#a78bfa; --c-spark:#fbbf24; --c-co-van:#fb7185; --c-ba-sau:#2dd4bf; --c-tuan:#94a3b8;
+  --c-claude:#fb923c; --c-gemini:#60a5fa; --c-notebooklm:#4ade80; --c-antigravity:#a78bfa; --c-spark:#fbbf24; --c-co-van:#fb7185; --c-ba-sau:#2dd4bf; --c-ba-sau-offline:#8FE0BD; --c-tuan:#94a3b8;
   color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);font-size:14px;line-height:1.45;padding-inline:16px;padding-block:12px 32px;max-width:1280px;margin:0 auto}
@@ -127,7 +127,7 @@ td.r,th.r{text-align:right}
 .trnut{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .trnut button{min-height:38px}
 .trnut button:disabled{opacity:.5;cursor:default}
-.who-claude{--who:var(--c-claude)}.who-gemini{--who:var(--c-gemini)}.who-notebooklm{--who:var(--c-notebooklm)}.who-antigravity{--who:var(--c-antigravity)}.who-spark{--who:var(--c-spark)}.who-ba-sau{--who:var(--c-ba-sau)}.who-co-van{--who:var(--c-co-van)}.who-tuan{--who:var(--c-tuan)}
+.who-claude{--who:var(--c-claude)}.who-gemini{--who:var(--c-gemini)}.who-notebooklm{--who:var(--c-notebooklm)}.who-antigravity{--who:var(--c-antigravity)}.who-spark{--who:var(--c-spark)}.who-ba-sau{--who:var(--c-ba-sau)}.who-ba-sau-offline{--who:var(--c-ba-sau-offline)}.who-co-van{--who:var(--c-co-van)}.who-tuan{--who:var(--c-tuan)}
 .hdtim{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px}.hdtim input{flex:1 1 260px;max-width:480px}
 #hd-box{display:grid;gap:10px;max-width:960px}
 .hd{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:0}
@@ -177,6 +177,7 @@ tr.gs-loi td{background:rgba(180,35,24,.07)}
 .ban-msg.u{background:rgba(15,107,85,.07);justify-self:end;max-width:92%}.ban-msg.a{background:var(--panel)}
 .ban-msg .tt{font-size:.8rem;opacity:.7;margin-top:4px}.ban-msg .nguon{font-size:.8rem;margin-top:6px}.ban-msg .nguon a{margin-right:8px}
 .ban-msg details{font-size:.82rem;opacity:.85;margin-top:4px}.ban-msg.loi{border-color:#b42318;color:#b42318}
+.bso-log{display:grid;gap:4px;max-height:60vh;min-height:180px;overflow:auto;padding:4px 2px;font-size:14px;align-content:start}.bso-log .thay{font-weight:700;color:var(--accent);margin-top:10px;white-space:pre-wrap}.bso-log .tl{white-space:pre-wrap;overflow-wrap:anywhere}.bso-log .buoc{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--good);overflow-wrap:anywhere}.bso-log .kq{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--muted);white-space:pre-wrap;padding-left:14px;max-height:160px;overflow:auto;overflow-wrap:anywhere}.bso-log .he{font-size:12px;color:var(--muted);font-style:italic}.bso-log .loi{color:var(--bad);font-weight:600}.bso-hoi{border:2px solid var(--warn);border-radius:var(--r);padding:10px 12px;display:grid;gap:8px;margin:8px 0}.bso-hoi pre{white-space:pre-wrap;margin:0;font-size:13px;overflow-wrap:anywhere}.bso-goi{display:flex;flex-wrap:wrap;gap:6px}.bso-goi button{font-size:12px}
 .ban-in{display:grid;gap:6px}.ban-in textarea{min-height:70px;width:100%;resize:vertical}
 .ban-pre{white-space:pre-wrap;word-break:break-word;max-height:40vh;overflow:auto;font-size:.8rem;background:rgba(0,0,0,.03);border:1px solid var(--line);border-radius:var(--r);padding:8px}
 .ban-ds{display:grid;gap:4px;max-height:30vh;overflow:auto}.ban-ds button{text-align:left;font-size:.85rem}
@@ -199,6 +200,7 @@ tr.gs-loi td{background:rgba(180,35,24,.07)}
     <button role="tab" aria-selected="false" data-tab="projects" id="tab-projects">Dự án</button>
     <button role="tab" aria-selected="false" data-tab="usage" id="tab-usage">Tiêu hao</button>
     <button role="tab" aria-selected="false" data-tab="ban" id="tab-ban">Bàn làm việc</button>
+    <button role="tab" aria-selected="false" data-tab="bso" id="tab-bso">Ba Sáu offline</button>
     <button role="tab" aria-selected="false" data-tab="giamsat" id="tab-giamsat">Giám sát</button>
     <button role="tab" aria-selected="false" data-tab="train" id="tab-train">Train</button>
     <button role="tab" aria-selected="false" data-tab="huongdan" id="tab-huongdan">Hướng dẫn</button>
@@ -348,6 +350,28 @@ tr.gs-loi td{background:rgba(180,35,24,.07)}
     </div>
   </section>
 
+  <section id="sec-bso" hidden>
+    <div class="panel" style="margin-bottom:12px">
+      <div class="ban-ctl" style="justify-content:space-between">
+        <h2 style="margin:0">Ba Sáu offline — trợ lý điều khiển máy nhà</h2>
+        <span class="ban-tram" id="bso-tram">Đang kiểm tra máy nhà…</span>
+      </div>
+      <p class="hint" style="margin:0">Chạy trên 2×RTX 3060 (qwen3.6:27b), không tốn token Claude. Gõ việc cần làm trên máy nhà; mỗi lượt em làm tối đa 5 bước rồi báo cáo, bấm <b>Tiếp 5 bước</b> để làm tiếp. Việc rủi ro (ghi đè, xoá, chạy lệnh, dừng tiến trình) hiện hộp hỏi ngay trên trang này. Cùng một Ba Sáu offline với cửa sổ trên máy và việc giao trong tab Việc.</p>
+    </div>
+    <div class="panel">
+      <div class="bso-log" id="bso-log" aria-live="polite"></div>
+      <div class="bso-hoi" id="bso-hoi" role="alertdialog" aria-label="Ba Sáu offline xin phép" hidden></div>
+      <div class="ban-in">
+        <textarea id="bso-in" placeholder="Ví dụ: Tìm file có chữ 'hoa 11' trong D:\2026-Daykem (Enter để gửi, Shift+Enter xuống dòng)"></textarea>
+        <div class="ban-ctl">
+          <button class="primary" id="bso-gui">Gửi ⏎</button><button id="bso-tiep">Tiếp 5 bước</button><button id="bso-dung">Dừng</button><button id="bso-hoan">↶ Hoàn tác</button><button class="ghost" id="bso-moi">Việc mới</button>
+          <label title="Chậm hơn, cho việc khó"><input type="checkbox" id="bso-ky"> Suy nghĩ kỹ</label><label title="Hỏi cả việc tạo / chuyển file"><input type="checkbox" id="bso-than"> Cẩn thận</label>
+          <span class="hint" id="bso-tt"></span>
+        </div>
+        <div class="bso-goi" id="bso-goi"></div>
+      </div>
+    </div>
+  </section>
   <section id="sec-giamsat" hidden>
     <div class="usage-grid gs-grid">
       <div class="panel" style="grid-column:1/-1">
@@ -376,6 +400,7 @@ const WHO = {
   antigravity:{n:"Antigravity",unit:"credit",budget:"agy_credits"},
   spark:{n:"Gemini Spark",unit:"tác vụ",budget:"spark_tasks"},
   "ba-sau":{n:"Ba Sáu (máy nhà)",unit:"lượt",budget:"local_calls"},
+  "ba-sau-offline":{n:"Ba Sáu offline (GPU, 0 token)",unit:"lượt",budget:"local_calls"},
   "co-van":{n:"Cố vấn (Opus)",unit:"token",budget:"opus_tokens"},
   tuan:{n:"Tuấn",unit:"",budget:""}
 };
@@ -387,7 +412,7 @@ const STATUS = {moi:"Mới",dang_lam:"Đang làm",cho_duyet:"Chờ duyệt",chan
 const DEFAULT_BUDGETS = {claude_tokens:2000000,opus_tokens:300000,gemini_tokens:5000000,agy_credits:1000,nlm_queries:1200,spark_tasks:300,local_calls:30000};
 
 let agents=[], hangDoi={}, oppmIdx={plans:{},tasks:{}};
-const GAP=[["ba-sau","Ba Sáu"],["claude","Claude"],["antigravity","Anti"]];
+const GAP=[["ba-sau","Ba Sáu"],["ba-sau-offline","Ba Sáu offline"],["claude","Claude"],["antigravity","Anti"]];
 const AGST={ranh:["Rảnh","var(--good)"],dang_lam:["Đang làm","var(--accent)"],het_han_muc:["Hết hạn mức","var(--warn)"],chua_dang_nhap:["Chưa đăng nhập","var(--warn)"],tam_dung:["Tạm dừng","var(--warn)"],loi:["Lỗi","var(--bad)"],mat_ket_noi:["Mất kết nối máy nhà","var(--bad)"],chua_ket_noi:["Chưa chạy trạm giao ngay","var(--muted)"]};
 let db=null, tasks=[], projects=[], usage=[], budgets=DEFAULT_BUDGETS, sel=null, tab="tasks", canWrite=true;
 const $=s=>document.querySelector(s);
@@ -592,14 +617,48 @@ async function reviewAct(id,decision){
     await refresh();
   }catch(e){st.busy=false;st.msg="Ghi thất bại: "+e.message+". Bấm tải lại trang để kiểm tra trước khi thử lần nữa.";renderReview();}
 }
+// ---------- Tab Ba Sáu offline: gửi lệnh qua Hộp việc, trạm trên máy nhà chạy trên GPU rồi gửi diễn biến về ----------
+let bsoSau=0, bsoTimer=null, bsoTT={};
+const BSO_GOI=["Máy đang thế nào? GPU, RAM, ổ đĩa","Tìm file có chữ 'hoa 11' trong D:\\2026-Daykem","Thư mục Downloads có gì mới hôm nay?","Liệt kê các app trong Kho ứng dụng"];
+function bsoDong(x){const d=document.createElement("div");d.className=x.loai;d.textContent=({thay:"Thầy: ",loi:"⚠ ",he:"· "}[x.loai]||"")+x.noiDung;return d;}
+async function bsoTai(){
+  let r;try{r=await api("bso_xem","GET",null,{sau:bsoSau});}catch(e){$("#bso-tram").textContent="Lỗi: "+e.message;return;}
+  const log=$("#bso-log"),xuong=log.scrollTop+log.clientHeight>=log.scrollHeight-40;
+  if(bsoSau===0){log.innerHTML="";if(!r.tin.length)log.appendChild(bsoDong({loai:"he",noiDung:"Chào thầy. Gõ việc cần làm trên máy nhà rồi bấm Gửi."}));}
+  r.tin.forEach(x=>{log.appendChild(bsoDong(x));bsoSau=Math.max(bsoSau,x.id)});
+  if(r.tin.length&&(xuong||bsoSau===r.tin[r.tin.length-1].id))log.scrollTop=log.scrollHeight;
+  bsoTT=r.tt||{};const tram=r.tram||{},s=bsoTT.trangThai||"ranh",ban=s==="dang_lam"||s==="hoi",on=!!tram.trucTuyen;
+  const tr=$("#bso-tram");tr.textContent=on?"● Máy nhà đang kết nối":"● Mất kết nối máy nhà (trạm Ba Sáu offline không chạy)";tr.style.color=on?"var(--good)":"var(--bad)";
+  $("#bso-tt").textContent=s==="dang_lam"?(bsoTT.ghiChu||"Đang làm…"):s==="hoi"?"Đang chờ thầy trả lời":s==="loi"?("Lỗi: "+(bsoTT.ghiChu||"")):bsoTT.conViec?"Còn việc — bấm “Tiếp 5 bước” nếu muốn làm tiếp":"Sẵn sàng";
+  $("#bso-gui").disabled=ban||!on;$("#bso-tiep").disabled=ban||!on||!bsoTT.conViec;$("#bso-dung").disabled=!ban;$("#bso-hoan").disabled=ban||!on;$("#bso-moi").disabled=ban;
+  const h=$("#bso-hoi");
+  if(s==="hoi"&&bsoTT.cauHoi){if(h.dataset.q!==bsoTT.cauHoi){h.dataset.q=bsoTT.cauHoi;h.innerHTML=`<b>Ba Sáu offline xin phép</b><pre>${esc(bsoTT.cauHoi)}</pre><div class="ban-ctl"><button class="primary" data-bso-tl="1">Có, đồng ý</button><button data-bso-tl="0">Không</button></div>`;}h.hidden=false;}
+  else{h.hidden=true;h.dataset.q="";}
+}
+async function bsoLenh(lenh,thamSo={}){try{await api("bso_gui","POST",{lenh,thamSo});await bsoTai();}catch(e){toast(e.message)}}
+function bsoChon(){return {nghiKy:$("#bso-ky").checked,canThan:$("#bso-than").checked};}
+function bsoMo(){
+  if(!$("#bso-goi").childElementCount)$("#bso-goi").innerHTML='<span class="hint">Gợi ý:</span>'+BSO_GOI.map(s=>`<button class="ghost" data-bso-goi="${esc(s)}">${esc(s)}</button>`).join("");
+  bsoTai();
+  if(!bsoTimer)bsoTimer=setInterval(()=>{if(tab==="bso"&&document.visibilityState==="visible"&&!$("#app").hidden)bsoTai()},1500);
+}
+$("#bso-gui").onclick=()=>{const v=$("#bso-in").value.trim();if(!v)return;$("#bso-in").value="";bsoLenh("gui",{viec:v,...bsoChon()});};
+$("#bso-in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("#bso-gui").click();}});
+$("#bso-tiep").onclick=()=>bsoLenh("tiep",bsoChon());
+$("#bso-dung").onclick=()=>bsoLenh("dung");
+$("#bso-hoan").onclick=()=>{if(confirm("Hoàn tác thao tác thay đổi gần nhất của Ba Sáu offline (chuyển / ghi đè / xoá / tạo file)?"))bsoLenh("hoan_tac");};
+$("#bso-moi").onclick=async()=>{if(!confirm("Bắt đầu việc mới? Ba Sáu offline sẽ quên cuộc trò chuyện trước."))return;await bsoLenh("moi");bsoSau=0;await bsoTai();};
+$("#bso-hoi").addEventListener("click",e=>{const b=e.target.closest("[data-bso-tl]");if(!b)return;$("#bso-hoi").hidden=true;bsoLenh("tra_loi",{co:b.dataset.bsoTl==="1"});});
+$("#bso-goi").addEventListener("click",e=>{const b=e.target.closest("[data-bso-goi]");if(b){$("#bso-in").value=b.dataset.bsoGoi;$("#bso-in").focus();}});
 function selectTab(name){
   tab=name;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===name));
-  ["tasks","review","projects","usage","ban","giamsat","train","huongdan"].forEach(s=>$("#sec-"+s).hidden=s!==name);try{localStorage.setItem("hv-tab",name)}catch{};renderAll();if(name==="train"&&!$("#app").hidden)loadTrain();if(name==="huongdan"&&huongDan)renderHuongDan();
+  ["tasks","review","projects","usage","ban","bso","giamsat","train","huongdan"].forEach(s=>$("#sec-"+s).hidden=s!==name);try{localStorage.setItem("hv-tab",name)}catch{};renderAll();if(name==="train"&&!$("#app").hidden)loadTrain();if(name==="huongdan"&&huongDan)renderHuongDan();if(name==="bso"&&!$("#app").hidden)bsoMo();
 }
 function syncOppmNav(){const fp=$("#f-project")?.value||"";$("#oppm-nav").href=fp?oppmUrl(fp):"oppm.php";}
 function applyHash(){
   const h=decodeURIComponent(location.hash||"");
   if(h==="#train"){selectTab("train");return;}
+  if(h==="#ba-sau-offline"){selectTab("bso");return;}
   if(h==="#huong-dan"||h.startsWith("#huong-dan-")){hdMo=h.slice(11);selectTab("huongdan");return;}
   if(h==="#duyet"){selectTab("review");window.scrollTo({top:0});return;}
   let m=h.match(/^#duyet-([A-Za-z0-9_-]+)$/);

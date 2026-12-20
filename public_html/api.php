@@ -110,6 +110,11 @@ try {
         case 'ban_huy':
             if ($method !== 'POST') break;
             hv_json(hv_ban_huy((string)($body['id'] ?? '')));
+        case 'bso_gui': // tab Ba Sáu offline: gửi lệnh cho máy nhà
+            if ($method !== 'POST') break;
+            hv_json(hv_bso_gui((string)($body['lenh'] ?? ''), (array)($body['thamSo'] ?? []), $actor));
+        case 'bso_xem':
+            hv_json(hv_bso_xem((int)($_GET['sau'] ?? 0)));
         case 'ban_tram':
             hv_json(hv_ban_tram());
         case 'oppm':

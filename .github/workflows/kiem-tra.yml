@@ -10,3 +10,4 @@ jobs:
       - run: php -v && for f in public_html/*.php; do php -l "$f"; done
       - run: php tests/train_test.php
       - run: php tests/huong_dan_test.php
+      - run: php tests/ba_sau_offline_test.php
