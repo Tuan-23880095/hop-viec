@@ -191,6 +191,7 @@ return [
             ['Trang chính', 'https://hopviec.diemdanhsv.com/'],
             ['Thẳng tới Chờ duyệt', 'https://hopviec.diemdanhsv.com/#duyet'],
             ['Thẳng tới Hướng dẫn này', 'https://hopviec.diemdanhsv.com/#huong-dan'],
+            ['Thẳng tới Sản phẩm (link các file đã làm xong)', 'https://hopviec.diemdanhsv.com/#san-pham'],
             ['Ma trận OPPM', 'https://hopviec.diemdanhsv.com/oppm.php'],
         ],
         'bam' => [],
@@ -203,6 +204,30 @@ return [
         ],
         'nguon' => 'https://github.com/Tuan-23880095/hop-viec (README.md)',
         'cap_nhat' => '2026-12-16',
+    ],
+    [
+        'id' => 'san-pham',
+        'ten' => 'Sản phẩm đã làm xong lưu ở đâu (tab Sản phẩm)',
+        'nhom' => 'web',
+        'dung_de' => 'Xem nhanh link mọi file, thư mục Drive, Google Doc, PR mà agent đã nộp, để mở thẳng nơi lưu sản phẩm.',
+        'mo' => [
+            ['Tab Sản phẩm trên Hộp việc', 'https://hopviec.diemdanhsv.com/#san-pham'],
+        ],
+        'bam' => [
+            ['Nút 📎 trên thẻ việc (tab Việc)', 'Mở link sản phẩm đầu tiên của việc đó. Nút +N mở tab Sản phẩm, cuộn tới việc đó để xem đủ các link.'],
+            ['Link 📎 trong tab Sản phẩm', 'Mở nơi lưu (Drive, Docs, GitHub…) ở thẻ mới. "Chi tiết" mở việc trong bảng Việc.'],
+        ],
+        'buoc' => [
+            'Mở tab Sản phẩm. Danh sách xếp việc mới cập nhật lên đầu.',
+            'Lọc theo dự án, theo agent, hoặc gõ vài chữ tên việc vào ô tìm. Đánh dấu "chỉ việc đã duyệt Xong" để bỏ các việc còn chờ duyệt.',
+            'Mỗi dòng gom link ở ô Sản phẩm (resultLink) và mọi đường dẫn http(s) agent ghi trong kết quả.',
+        ],
+        'loi' => [
+            ['Việc đã xong mà không thấy trong tab Sản phẩm', 'Agent nộp kết quả không kèm link. Trả lại việc, ghi chú "nộp kèm link Drive của file", hoặc tự dán link vào ô Sản phẩm trong chi tiết việc.'],
+            ['Bấm link báo không có quyền', 'File Drive chưa chia sẻ cho tài khoản đang mở. Mở bằng tài khoản dqtuan@hcmus.edu.vn hoặc chia sẻ lại file.'],
+        ],
+        'nguon' => 'https://github.com/Tuan-23880095/hop-viec (public_html/index.php, hàm renderSanPham)',
+        'cap_nhat' => '2026-12-26',
     ],
     [
         'id' => 'du-phong-thu-cong',
