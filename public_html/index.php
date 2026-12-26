@@ -49,7 +49,7 @@ header .spacer{flex:1}
 .oppm-link{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
 .oppm-link a{color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px}
 .oppm-link a:hover{background:var(--panel-2)}
-.card .oppm-tag,.oppm-tag{text-decoration:none;font-size:10px;font-weight:600;color:var(--accent);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:4px}
+.card .oppm-tag,.oppm-tag,.sp-tag{text-decoration:none;font-size:10px;font-weight:600;color:var(--accent);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:4px}
 .tabs button{border-color:transparent;background:transparent;color:var(--muted);font-weight:500;padding:6px 10px}
 .tabs button[aria-selected="true"]{background:var(--panel-2);color:var(--fg);font-weight:600}
 .status{font-size:12px;color:var(--muted)}
@@ -63,6 +63,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 section[hidden]{display:none!important}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .toolbar select{width:auto}
+.splist{display:grid;gap:8px}.sp{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}.sp .lk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.sp .lk a{font-size:13px;border:1px solid var(--line);border-radius:6px;padding:2px 8px;text-decoration:none;color:var(--accent);overflow-wrap:anywhere}
 .board{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;align-items:start}
 .col{background:var(--panel-2);border-radius:var(--r);padding:8px;display:grid;gap:8px;min-width:0}
 .col h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;padding:2px 4px}
@@ -145,7 +146,7 @@ body{margin:0}img{max-width:100%}[hidden]{display:none!important}
 .tile.link{cursor:pointer}.tile.link:hover{border-color:var(--accent)}
 .rlist{display:grid;gap:10px;max-width:900px}
 .rcard{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--who,var(--line));border-radius:var(--r);padding:12px 14px;display:grid;gap:8px;min-width:0;scroll-margin-top:12px}
-.rcard.flash{outline:2px solid var(--accent)}
+.rcard.flash,.sp.flash{outline:2px solid var(--accent)}
 .rcard .t{font-size:15px;font-weight:600;overflow-wrap:anywhere}
 .rcard .m{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--muted);align-items:center}
 .rblock{font-size:13px;min-width:0}
@@ -199,6 +200,7 @@ tr.gs-loi td{background:rgba(180,35,24,.07)}
     <button role="tab" aria-selected="true" data-tab="tasks" id="tab-tasks">Việc</button>
     <button role="tab" aria-selected="false" data-tab="review" id="tab-review">Chờ duyệt<span class="badge" id="review-badge" hidden></span></button>
     <button role="tab" aria-selected="false" data-tab="projects" id="tab-projects">Dự án</button>
+    <button role="tab" aria-selected="false" data-tab="sanpham" id="tab-sanpham">Sản phẩm</button>
     <button role="tab" aria-selected="false" data-tab="usage" id="tab-usage">Tiêu hao</button>
     <button role="tab" aria-selected="false" data-tab="ban" id="tab-ban">Bàn làm việc</button>
     <button role="tab" aria-selected="false" data-tab="bso" id="tab-bso">Ba Sáu offline</button>
@@ -261,6 +263,17 @@ tr.gs-loi td{background:rgba(180,35,24,.07)}
       <div class="actions"><button class="primary" id="np-add">Thêm dự án</button></div>
     </div>
     <div class="plist" id="plist"></div>
+  </section>
+
+  <section id="sec-sanpham" hidden>
+    <p class="hint" style="margin:0 0 10px">Mọi file, thư mục, PR mà agent đã nộp, lấy từ ô <b>Sản phẩm</b> (resultLink) và các đường dẫn trong kết quả. Bấm link để mở nơi lưu; bấm <b>Chi tiết</b> để xem việc.</p>
+    <div class="toolbar">
+      <input id="sp-q" placeholder="Tìm theo tên việc hoặc link…" style="width:auto;min-width:220px">
+      <select id="sp-project"><option value="">Mọi dự án</option></select>
+      <select id="sp-who"><option value="">Mọi agent</option></select>
+      <label style="display:flex;gap:6px;align-items:center;font-size:13px;color:var(--fg)"><input type="checkbox" id="sp-xong" style="width:auto"> chỉ việc đã duyệt Xong</label>
+    </div>
+    <div class="splist" id="splist"></div>
   </section>
 
   <section id="sec-train" hidden><div id="train-box" aria-live="polite"></div></section>
@@ -486,7 +499,7 @@ function card(t){
   return `<div class="card who-${esc(t.who)} ${sel===t.id?"sel":""}" data-id="${t.id}" tabindex="0">
     <div class="t">${esc(t.title)}</div>
     <div class="m"><span class="chip who">${esc((WHO[t.who]||{}).n||t.who)}</span>${t.priority==3?'<span class="chip p3">Cao</span>':""}${t.due?`<span class="chip ${late?"late":""} num">${esc(t.due)}</span>`:""}${p?`<span>${esc(p.name)}</span>`:""}${((oppmIdx.tasks||{})[t.id]||[]).slice(0,1).map(r=>`<a class="oppm-tag" href="${oppmUrl(r.projectId,r.rowId)}" title="OPPM dòng ${r.rowNo}: ${esc(r.title)}" onclick="event.stopPropagation()">OPPM·${r.rowNo}</a>`).join("")}</div>
-    ${gapRow(t)}
+    ${spTag(t)}${gapRow(t)}
   </div>`;
 }
 
@@ -660,12 +673,13 @@ $("#bso-hoi").addEventListener("click",e=>{const b=e.target.closest("[data-bso-t
 $("#bso-goi").addEventListener("click",e=>{const b=e.target.closest("[data-bso-goi]");if(b){$("#bso-in").value=b.dataset.bsoGoi;$("#bso-in").focus();}});
 function selectTab(name){
   tab=name;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===name));
-  ["tasks","review","projects","usage","ban","bso","giamsat","train","huongdan"].forEach(s=>$("#sec-"+s).hidden=s!==name);try{localStorage.setItem("hv-tab",name)}catch{};renderAll();if(name==="train"&&!$("#app").hidden)loadTrain();if(name==="huongdan"&&huongDan)renderHuongDan();if(name==="bso"&&!$("#app").hidden)bsoMo();
+  ["tasks","review","projects","sanpham","usage","ban","bso","giamsat","train","huongdan"].forEach(s=>$("#sec-"+s).hidden=s!==name);try{localStorage.setItem("hv-tab",name)}catch{};renderAll();if(name==="train"&&!$("#app").hidden)loadTrain();if(name==="huongdan"&&huongDan)renderHuongDan();if(name==="bso"&&!$("#app").hidden)bsoMo();
 }
 function syncOppmNav(){const fp=$("#f-project")?.value||"";$("#oppm-nav").href=fp?oppmUrl(fp):"oppm.php";}
 function applyHash(){
   const h=decodeURIComponent(location.hash||"");
   if(h==="#train"){selectTab("train");return;}
+  if(h==="#san-pham"||h.startsWith("#san-pham-")){spFlash=h.slice(10);selectTab("sanpham");return;}
   if(h==="#ba-sau-offline"){selectTab("bso");return;}
   if(h==="#huong-dan"||h.startsWith("#huong-dan-")){hdMo=h.slice(11);selectTab("huongdan");return;}
   if(h==="#duyet"){selectTab("review");window.scrollTo({top:0});return;}
@@ -680,6 +694,27 @@ function applyHash(){
   if(m){selectTab("tasks");const f=$("#f-project");if([...f.options].some(o=>o.value===m[1])){f.value=m[1];$("#f-done").checked=true;}renderBoard();syncOppmNav();return;}
 }
 
+function spTag(t){
+  const l=taskLinks(t); if(!l.length)return"";
+  return `<div class="m" style="margin-top:4px"><a class="sp-tag" href="${esc(l[0])}" target="_blank" rel="noopener" title="${esc(l[0])}" onclick="event.stopPropagation()">📎 ${esc(linkLabel(l[0]))}</a>${l.length>1?`<a class="sp-tag" href="#san-pham-${esc(t.id)}" title="Xem đủ ${l.length} link ở tab Sản phẩm" onclick="event.stopPropagation()">+${l.length-1}</a>`:""}</div>`;
+}
+let spFlash="";
+function renderSanPham(){
+  const box=$("#splist"); if(!box)return;
+  const op=projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(""), sp=$("#sp-project"), sw=$("#sp-who");
+  const a=sp.value; sp.innerHTML='<option value="">Mọi dự án</option>'+op; if([...sp.options].some(o=>o.value===a))sp.value=a;
+  const b=sw.value; sw.innerHTML='<option value="">Mọi agent</option>'+Object.entries(WHO).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join(""); sw.value=b;
+  const q=$("#sp-q").value.trim().toLowerCase(), onlyDone=$("#sp-xong").checked;
+  const list=tasks.map(t=>({t,l:taskLinks(t)})).filter(x=>x.l.length&&(!sp.value||x.t.projectId===sp.value)&&(!sw.value||x.t.who===sw.value)&&(!onlyDone||x.t.status==="xong")
+    &&(!q||(x.t.title+" "+x.l.join(" ")).toLowerCase().includes(q)))
+    .sort((x,y)=>String(y.t.updated_at||"").localeCompare(String(x.t.updated_at||"")));
+  if(!list.length){box.innerHTML=`<div class="empty"><b>Chưa có sản phẩm nào khớp.</b><span>Khi agent nộp kết quả kèm link (Drive, Docs, PR…), link sẽ hiện ở đây.</span></div>`;return;}
+  box.innerHTML=list.map(({t,l})=>{const p=projects.find(p=>p.id===t.projectId);
+    return `<article class="sp who-${esc(t.who)}${spFlash===t.id?" flash":""}" id="san-pham-${esc(t.id)}"><div><b>${esc(t.title)}</b></div>
+    <div class="hint"><span class="chip">${esc(STATUS[t.status]||t.status)}</span> ${esc((WHO[t.who]||{}).n||t.who)}${p?" · "+esc(p.name):""}${t.updated_at?" · cập nhật "+esc(fmtWhen(t.updated_at)):""} · <a href="#viec-${esc(t.id)}">Chi tiết</a></div>
+    <div class="lk">${l.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">📎 ${esc(linkLabel(u))}</a>`).join("")}</div></article>`;}).join("");
+  if(spFlash){const c=document.getElementById("san-pham-"+spFlash);if(c)c.scrollIntoView({block:"center"});spFlash="";}
+}
 function renderProjects(){
   const el=$("#plist");
   if(!projects.length){el.innerHTML=`<div class="empty"><b>Chưa có dự án.</b><span>Dự án gom nhiều việc; tiến độ tính theo số việc đã xong.</span></div>`;return;}
@@ -985,10 +1020,10 @@ async function refresh(){
 function showLogin(){$("#login").hidden=false;$("#app").hidden=true;}
 function setRO(){document.querySelectorAll("button.primary,#d-del").forEach(b=>b.disabled=true);$("#conn").textContent="Chỉ xem (không có quyền ghi)";$("#conn").classList.add("off")}
 
-function renderAll(){renderStrip();renderAgents();if(tab==="tasks"){renderBoard();renderDrawer()}else{$("#drawer").hidden=true;$("#main").classList.remove("with-drawer")}if(tab==="review")renderReview();if(tab==="projects")renderProjects();if(tab==="usage")renderUsage();if(tab==="giamsat")loadGiamSat();if(tab==="ban")renderBan();if(tab==="train")renderTrain();if(tab==="huongdan"&&!huongDan)loadHuongDan();}
+function renderAll(){renderStrip();renderAgents();if(tab==="tasks"){renderBoard();renderDrawer()}else{$("#drawer").hidden=true;$("#main").classList.remove("with-drawer")}if(tab==="review")renderReview();if(tab==="projects")renderProjects();if(tab==="sanpham")renderSanPham();if(tab==="usage")renderUsage();if(tab==="giamsat")loadGiamSat();if(tab==="ban")renderBan();if(tab==="train")renderTrain();if(tab==="huongdan"&&!huongDan)loadHuongDan();}
 
 function wire(){
-  document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{selectTab(b.dataset.tab);history.replaceState(null,"",location.pathname+({review:"#duyet",train:"#train",huongdan:"#huong-dan"}[b.dataset.tab]||""))});
+  document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{selectTab(b.dataset.tab);history.replaceState(null,"",location.pathname+({review:"#duyet",train:"#train",huongdan:"#huong-dan",sanpham:"#san-pham"}[b.dataset.tab]||""))});
   $("#hd-tim").addEventListener("input",()=>renderHuongDan());
   $("#hd-box").addEventListener("click",e=>{const c=e.target.closest("code");if(c&&navigator.clipboard)navigator.clipboard.writeText(c.textContent).then(()=>toast("Đã chép: "+c.textContent)).catch(()=>{});});
   $("#strip").addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)location.hash=g.dataset.go});
@@ -1007,6 +1042,7 @@ function wire(){
     if(a==="copy"){const u=permalink(id);try{await navigator.clipboard.writeText(u);toast("Đã chép link việc này")}catch{prompt("Chép link:",u)}return;}
   });
   ["#f-who","#f-group","#f-project","#f-done"].forEach(s=>$(s).onchange=()=>{renderBoard();syncOppmNav();});
+  ["#sp-project","#sp-who","#sp-xong"].forEach(s=>$(s).onchange=renderSanPham);$("#sp-q").oninput=renderSanPham;
   $("#board").addEventListener("click",async e=>{
     const g=e.target.closest("[data-gap]");if(g){e.stopPropagation();g.disabled=true;await giaoNgay(g.dataset.id,g.dataset.gap);return;}
     const h=e.target.closest("[data-gap-huy]");if(h){e.stopPropagation();try{await api("huy_giao_ngay","POST",{id:h.dataset.gapHuy});toast("Đã rút khỏi hàng chờ");await refresh();}catch(err){toast(err.message)}return;}
