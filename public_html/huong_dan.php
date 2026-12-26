@@ -183,6 +183,29 @@ return [
         'cap_nhat' => '2026-12-16',
     ],
     [
+        'id' => 'thu-ky',
+        'ten' => 'Thu Ký (nhật ký và lịch công việc)',
+        'nhom' => 'web',
+        'dung_de' => 'Ghi nhật ký công việc bằng một dòng tiếng Việt; trang tự xếp vào đúng ngày trên lịch và đúng loại (họp, thời hạn, dự án, đã làm).',
+        'mo' => [
+            ['Trang Thu Ký', 'https://hopviec.diemdanhsv.com/thu-ky/'],
+        ],
+        'bam' => [
+            ['Nút "Thu Ký ↗" ở đầu trang Hộp việc, cạnh nút OPPM', 'Mở Thu Ký ngay trong thẻ đang xem.'],
+            ['Nút "‹ Hộp việc" ở đầu trang Thu Ký', 'Quay lại Hộp việc.'],
+        ],
+        'buoc' => [
+            'Bấm "Thu Ký ↗" ở đầu trang Hộp việc. Thu Ký có mật khẩu riêng, khác mật khẩu Hộp việc.',
+            'Gõ một dòng, ví dụ "họp khoa 14h30 ngày mai" hoặc "hạn 30/12 nộp ma trận đề".',
+            'Câu nào trang đoán không chắc thì nằm trong khay Cần xem lại; mở khay để sửa.',
+        ],
+        'loi' => [
+            ['Bấm "Thu Ký ↗" mà báo không tìm thấy trang (404)', 'Thư mục Thu Ký trên Hostinger bị mất, thường do Hộp việc vừa được đưa lên lại. Nhờ Claude đưa Thu Ký lên lại; nhật ký nằm trong CSDL riêng nên không mất.'],
+        ],
+        'nguon' => 'https://github.com/Tuan-23880095/Thu-Ky (README.md)',
+        'cap_nhat' => '2026-12-27',
+    ],
+    [
         'id' => 'hop-viec',
         'ten' => 'Hộp việc (trang này)',
         'nhom' => 'web',
