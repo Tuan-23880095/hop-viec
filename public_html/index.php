@@ -207,6 +207,7 @@ tr.gs-loi td{background:rgba(180,35,24,.07)}
     <button role="tab" aria-selected="false" data-tab="huongdan" id="tab-huongdan">Hướng dẫn</button>
   </nav>
   <a class="oppm-nav" id="oppm-nav" href="oppm.php" title="Ma trận OPPM của dự án">OPPM ↗</a>
+  <a class="oppm-nav" id="thu-ky-nav" href="/thu-ky/" title="Nhật ký và lịch công việc">Thu Ký ↗</a>
   <div class="spacer"></div>
   <div class="status" id="conn">Đang tải…</div><button class="ghost" id="settings-btn" title="Cài đặt">⚙</button><button class="ghost" id="logout" title="Đăng xuất">Thoát</button>
 </header>
