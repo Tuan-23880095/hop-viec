@@ -12,3 +12,4 @@ jobs:
       - run: php tests/huong_dan_test.php
       - run: php tests/ba_sau_offline_test.php
       - run: php tests/phan_cung_test.php
+      - run: php tests/giam_sat_train_test.php

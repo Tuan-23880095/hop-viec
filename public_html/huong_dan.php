@@ -294,6 +294,7 @@ return [
         ],
         'buoc' => [
             'Tab Giám sát: bảng theo model / agent / ngày / việc trong 7 ngày và 30 lượt gần nhất; quá 5 phút không có gói mới thì báo mất kết nối máy nhà.',
+            'Khung "Huấn luyện mô hình (train) trên GPU": khi GPU bận train thì ô Lượt gọi, Token ra đứng yên (train không qua Ollama); xem khung này để biết lượt train nào đang chạy, bước mấy, loss, giây mỗi bước, còn bao lâu, token đã học, và bảng các lượt train gần đây.',
             'Cột agent tự lấy tên script đang gọi Ollama (vd tho-gpu, ban-lam-viec, chay_gepa); script muốn ghi rõ hơn thì gửi header X-Agent và X-Viec.',
             'Langfuse: mỗi lượt gọi là một trace; phiên (session) = mã việc Hộp việc, nên lọc theo việc để xem toàn bộ hỏi/đáp của việc đó.',
             'Lần đầu đăng nhập Langfuse nên đổi mật khẩu (Settings của tài khoản).',
@@ -301,10 +302,13 @@ return [
         'loi' => [
             ['Tab Giám sát báo mất kết nối', 'Trạm đếm Ollama trên máy nhà không chạy: chạy lại lối tắt "Tram dem Ollama" trong shell:startup hoặc khởi động lại máy.'],
             ['Khung Nhiệt độ báo "Không đọc được LibreHardwareMonitor"', 'LibreHardwareMonitor chưa chạy hoặc tắt máy chủ web: mở LibreHardwareMonitor (tác vụ "LibreHardwareMonitor (bo dem token)" tự chạy khi đăng nhập), bật Options → Remote Web Server cổng 8085.'],
+            ['GPU chạy 100% mà Lượt gọi, Token ra không tăng', 'GPU đang train (không qua Ollama) nên không có token để đếm: xem khung "Huấn luyện mô hình (train) trên GPU" ngay bên dưới. Nếu khung đó cũng báo không có lượt nào đang chạy thì có chương trình khác đang dùng GPU.'],
+            ['Khung train báo "Trạm đếm chưa gửi tiến độ train"', 'Trạm đếm đang chạy bản cũ hoặc thiếu tệp C:\\Users\\Quoc_\\.tieu-hao\\theo_doi_train.py: chạy lại lối tắt "Tram dem Ollama" trong shell:startup.'],
+            ['Khung train báo "mất tin"', 'Lượt train ghi là đang chạy nhưng quá 10 phút không cập nhật: mở D:\\2026-12-Mohinh24 GPU\\dieu-khien-train\\DIEU-KHIEN.bat, chọn việc đó, bấm Kiểm tra.'],
             ['Langfuse không mở được trang 3100', 'Docker Desktop chưa chạy hoặc Langfuse đã tắt: mở Docker Desktop rồi bấm BAT-LANGFUSE.bat.'],
         ],
         'nguon' => 'Project chat-claude-anti: claude/so-tay-dieu-hanh.md (việc 9, 11); mã trạm: C:\\Users\\Quoc_\\.tieu-hao\\tram_dem_ollama.pyw',
-        'cap_nhat' => '2026-12-20',
+        'cap_nhat' => '2026-12-27',
     ],
     [
         'id' => 'ba-sau-offline',
