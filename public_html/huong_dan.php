@@ -279,6 +279,35 @@ return [
         'cap_nhat' => '2026-12-17',
     ],
     [
+        'id' => 'so-buoc-train',
+        'ten' => 'Sổ bước cho script train tự viết (thí nghiệm TN-xx)',
+        'nhom' => 'may-nha',
+        'dung_de' => 'Script tự nạp mô hình rồi train (vd D:\\2026-Train-GPU\\experiments\\TN-xx\\run_tnxx.py) không qua Ollama, nên GPU chạy mà bộ đếm token im. Thêm một dòng vào script thì tab Giám sát và bộ đếm trên màn hình hiện đủ bước, loss, giây mỗi bước, token đã học.',
+        'mo' => [
+            ['Tab Giám sát, khung "Huấn luyện mô hình (train) trên GPU"', 'https://hopviec.diemdanhsv.com/'],
+            ['Số thô trên máy nhà', 'http://127.0.0.1:11499/train'],
+        ],
+        'bam' => [
+            ['D:\\2026-Train-GPU\\cong-cu\\so_buoc.py', 'Không bấm: đây là mã sổ bước, đã nối sẵn vào môi trường train nên script chỉ cần import.'],
+            ['D:\\2026-Train-GPU\\cong-cu\\thu_so_buoc.py', 'Lượt thử 6 bước trên card 1 (khoảng 30 giây, không lưu gì), chạy bằng D:\\2026-12-Mohinh24 GPU\\venvs\\train\\Scripts\\python.exe. Sau khi chạy sẽ có một lượt tên THU-so-buoc trong bảng lượt train.'],
+        ],
+        'buoc' => [
+            'Ở đầu script train, sau dòng đặt CUDA_VISIBLE_DEVICES và trước khi import transformers, thêm: import so_buoc; so_buoc.tu_dong("TN-21", mo_ta="tên thí nghiệm", tong_buoc=120). Không biết tổng số bước thì bỏ tong_buoc.',
+            'Chạy script như bình thường. Không cần gọi gì thêm: sổ tự ghi mỗi lần optimizer.step() và tự ghi "xong" hoặc "lỗi" khi script kết thúc.',
+            'Xem: khung Ba Sáu của bộ đếm ghi "Đang TRAIN: TN-21 · bước …"; tab Giám sát hiện lượt đó với cột Nguồn sổ là "script riêng".',
+            'Muốn ghi số đo cuối vào sổ: so_buoc.ket_qua(math_pct=..., forgetting=...).',
+            'Quy tắc này đã ghi ở cuối D:\\2026-Train-GPU\\experiments\\KE_HOACH_THI_NGHIEM.md để Antigravity thêm dòng đó vào thí nghiệm từ TN-21.',
+        ],
+        'loi' => [
+            ['Bảng "Chương trình đang tính toán trên GPU" ghi "script riêng chưa mở sổ bước"', 'Script đó chưa có dòng so_buoc.tu_dong(...): thêm vào rồi chạy lại ở lần sau. Lượt đang chạy thì không thêm được.'],
+            ['Script báo No module named so_buoc', 'Script không chạy bằng môi trường train. Chạy bằng D:\\2026-12-Mohinh24 GPU\\venvs\\train\\Scripts\\python.exe, hoặc kiểm tệp so_buoc_tuan.pth còn trong D:\\2026-12-Mohinh24 GPU\\venvs\\train\\Lib\\site-packages.'],
+            ['Cột Token học bằng 0', 'Mô hình không nạp bằng from_pretrained của transformers, hoặc dòng tu_dong đặt sau khi đã nạp mô hình: chuyển dòng đó lên đầu script.'],
+            ['Lượt ghi "mất tin"', 'Script bị tắt ngang (đóng cửa sổ, mất điện) nên không kịp ghi kết thúc. Sổ vẫn giữ các bước đã chạy.'],
+        ],
+        'nguon' => 'Project chat-claude-anti: claude/so-tay-dieu-hanh.md (việc 18); mã: D:\\2026-Train-GPU\\cong-cu\\so_buoc.py, C:\\Users\\Quoc_\\.tieu-hao\\theo_doi_train.py',
+        'cap_nhat' => '2026-12-27',
+    ],
+    [
         'id' => 'giam-sat-langfuse',
         'ten' => 'Giám sát mô hình cục bộ (tab Giám sát, sổ gọi, Langfuse)',
         'nhom' => 'may-nha',
