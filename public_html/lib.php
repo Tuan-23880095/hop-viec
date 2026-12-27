@@ -694,7 +694,7 @@ function hv_oppm_index(): array {
 }
 
 // ---------- Giám sát: sổ gọi model trên máy nhà (trạm đếm Ollama đẩy lên ~1 phút/lần) ----------
-const HV_GIAM_SAT_KHOA = ['dem', 'tong_hop', 'gan_day', 'may'];
+const HV_GIAM_SAT_KHOA = ['dem', 'tong_hop', 'gan_day', 'may', 'train'];   // train: tiến độ huấn luyện (GPU bận mà không qua Ollama)
 function hv_giam_sat_gui(array $goi, string $actor): array {
     $goi = array_intersect_key($goi, array_flip(HV_GIAM_SAT_KHOA));
     $j = json_encode($goi, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

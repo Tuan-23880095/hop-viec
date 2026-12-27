@@ -394,6 +394,15 @@ tr.gs-loi td{background:rgba(180,35,24,.07)}
         <div class="gs-moi" id="gs-moi">Đang tải…</div>
         <div class="gs-kpi" id="gs-kpi"></div>
       </div>
+      <div class="panel" style="grid-column:1/-1" id="gs-train-panel">
+        <h2>Huấn luyện mô hình (train) trên GPU</h2>
+        <div class="gs-moi" id="gs-train-tom">Đang tải…</div>
+        <div class="gs-kpi" id="gs-train-kpi"></div>
+        <div class="tablewrap"><table id="gs-train-buoc"></table></div>
+        <h3 style="margin:14px 0 6px">Các lượt train gần đây</h3>
+        <div class="tablewrap"><table id="gs-train-luot"></table></div>
+        <p class="hint">Khi train, GPU nạp mô hình thẳng bằng Python, không qua Ollama, nên các ô "Lượt gọi", "Token ra" ở trên đứng yên dù GPU chạy hết công suất. Khung này lấy số từ sổ bước của công cụ điều khiển train. Một bước = một lần cập nhật trọng số sau khi học xong một lô mẫu. "Token đã học" là token đầu vào mô hình đã đọc, chỉ có ở lượt chạy từ 27/12/2026; lượt cũ chỉ có một dòng cho mỗi 5 bước.</p>
+      </div>
       <div class="panel" style="grid-column:1/-1">
         <h2>Nhiệt độ &amp; phần cứng máy nhà</h2>
         <div class="pc-tom" id="gs-pc-tom"></div>
@@ -924,15 +933,36 @@ function renderPhanCung(pc){
     const cb=tb.cb.slice().sort((a,b)=>(PC_KIEU[a.k]||9)-(PC_KIEU[b.k]||9));
     return `<div class="pc"><h3>${ic} ${esc(tb.ten)} <span class="hint">${esc(ten)}</span></h3>`+cb.map(c=>`<div class="r ${c.m||""}"><span>${esc(pcTen(c))}</span><b>${pcSo(c.v)} ${esc(c.dv)}${c.max!=null&&c.k==="nhiet"?`<i>cao nhất ${pcSo(c.max)}</i>`:""}</b></div>`).join("")+`</div>`;}).join("");
 }
+const TR_NHAN={dang_chay:"đang chạy",dang_khoi_dong:"đang khởi động",tam_dung:"tạm dừng",xong:"xong",loi:"lỗi",mat_tin:"mất tin (quá 10 phút không cập nhật)",chua:"chưa chạy"};
+const trSo=(v,n)=>v==null?"–":Number(v).toLocaleString("vi-VN",{maximumFractionDigits:n,minimumFractionDigits:0});
+function renderTrain(tr,dem){
+  const tom=$("#gs-train-tom"),kpi=$("#gs-train-kpi"),tb=$("#gs-train-buoc"),tl=$("#gs-train-luot");
+  if(!tr){tom.textContent="Trạm đếm trên máy nhà chưa gửi tiến độ train (bản trạm cũ).";kpi.innerHTML=tb.innerHTML=tl.innerHTML="";return;}
+  if(tr.loi){tom.textContent="⚠ Không đọc được tiến độ train: "+tr.loi;tom.classList.add("off");kpi.innerHTML=tb.innerHTML=tl.innerHTML="";return;}
+  const d=tr.dang, luot=tr.luot||[], xem=luot.find(l=>l.ten===tr.xem)||d||{}, ct=tr.chi_tiet||{}, buoc=(ct.buoc||[]).slice().reverse();
+  tom.classList.toggle("off",xem.tinh_trang==="loi"||xem.tinh_trang==="mat_tin");
+  tom.textContent=d?"GPU đang train: "+d.ten+(d.mo_ta?" — "+d.mo_ta:"")+(dem&&dem.dang?" · ⚠ Ollama cũng đang sinh chữ, hai bên tranh VRAM":"")
+    :luot.length?"Không có lượt train nào đang chạy. Lượt gần nhất: "+xem.ten+" ("+(TR_NHAN[xem.tinh_trang]||xem.tinh_trang)+", cập nhật "+(xem.cap_nhat||"").slice(5,16)+")":"Chưa có lượt train nào.";
+  const pt=xem.tong_buoc?Math.round(100*xem.buoc/xem.tong_buoc):null;
+  kpi.innerHTML=!xem.ten?"":[["Tình trạng",TR_NHAN[xem.tinh_trang]||xem.tinh_trang||"–",xem.tinh_trang==="loi"||xem.tinh_trang==="mat_tin"?"xau":""],
+    ["Bước",xem.tong_buoc?xem.buoc+"/"+xem.tong_buoc+" ("+pt+"%)":"–"],["Loss",trSo(xem.loss,4)],["Giây mỗi bước",trSo(xem.giay_buoc,1)],
+    ["Đã chạy",xem.phut_da_chay==null?"–":gsGiay(xem.phut_da_chay*60)],["Còn khoảng",xem.con_phut==null?"–":xem.con_phut+" phút"],
+    ["Token đã học",xem.token?gsN(xem.token):"–"],["Card dùng",xem.gpu===""||xem.gpu==null?"–":"GPU "+xem.gpu]].map(([a,b,c])=>`<div class="${c||""}"><b>${esc(String(b))}</b><span>${a}</span></div>`).join("");
+  tb.innerHTML=!xem.ten?"":`<tr><th>Lúc</th><th class="r">Bước</th><th class="r">Giây</th><th class="r">Mẫu</th><th class="r">Token học</th><th class="r">Loss</th><th class="r">Tốc độ học (lr)</th><th class="r">Grad</th><th class="r">Epoch</th></tr>`+
+    (buoc.map(r=>`<tr><td class="num">${esc((r.luc||"").slice(5,19)||"–")}</td><td class="r num">${r.buoc}${r.tong?"/"+r.tong:""}</td><td class="r num">${trSo(r.giay,1)}</td><td class="r num">${trSo(r.mau,0)}</td><td class="r num">${r.token?gsN(r.token):"–"}</td><td class="r num">${trSo(r.loss,4)}${r.eval_loss!=null?" · kiểm "+trSo(r.eval_loss,4):""}</td><td class="r num">${r.lr==null?"–":Number(r.lr).toExponential(2)}</td><td class="r num">${trSo(r.grad,3)}</td><td class="r num">${trSo(r.epoch,2)}</td></tr>`).join("")||`<tr><td colspan="9" class="hint">Chưa có bước nào được ghi.</td></tr>`)
+    +(ct.su_kien||[]).filter(e=>e.loai!=="bat_dau").slice(-5).reverse().map(e=>`<tr><td class="num">${esc((e.luc||"").slice(5,19))}</td><td colspan="8" class="hint">${e.loai==="kiem"?"Kiểm trên tập kiểm tra":"Lưu checkpoint"} sau bước ${e.buoc}: ${trSo(e.giay,1)} giây${e.eval_loss!=null?", loss kiểm "+trSo(e.eval_loss,4):""}</td></tr>`).join("");
+  tl.innerHTML=`<tr><th>Lượt train</th><th>Tình trạng</th><th class="r">Bước</th><th class="r">Loss cuối</th><th class="r">Giây/bước</th><th class="r">Thời gian</th><th class="r">Token học</th><th>Bắt đầu</th><th>Cập nhật</th></tr>`+
+    (luot.map(l=>`<tr class="${l.tinh_trang==="loi"||l.tinh_trang==="mat_tin"?"gs-loi":""}"><td title="${esc(l.mo_ta||"")}">${esc(l.ten)}</td><td>${esc(TR_NHAN[l.tinh_trang]||l.tinh_trang||"")}${l.loi?" — "+esc(l.loi):""}</td><td class="r num">${l.buoc??"–"}/${l.tong_buoc??"–"}</td><td class="r num">${trSo(l.loss,4)}</td><td class="r num">${trSo(l.giay_buoc,1)}</td><td class="r num">${l.phut_da_chay==null?"–":gsGiay(l.phut_da_chay*60)}</td><td class="r num">${l.token?gsN(l.token):"–"}</td><td class="num">${esc((l.bat_dau||"").slice(5,16))}</td><td class="num">${esc((l.cap_nhat||"").slice(5,16))}</td></tr>`).join("")||`<tr><td colspan="9" class="hint">Chưa có lượt train nào.</td></tr>`);
+}
 function renderGiamSat(){
   const g=giamSat||{}, goi=g.goi||{}, d=goi.dem||{}, th=goi.tong_hop||{};
   const moi=$("#gs-moi");
   if(!g.goi){moi.textContent="Chưa nhận gói giám sát nào từ máy nhà.";moi.classList.add("off");}
   else{moi.textContent=(g.matKetNoi?"⚠ Mất kết nối máy nhà — ":"")+"Gói mới nhất: "+fmtWhen(g.luc)+" ("+gsGiay(g.tuoi)+" trước)";moi.classList.toggle("off",!!g.matKetNoi);}
   const hn=(th.theo_ngay||[]).find(r=>r.khoa===(d.ngay||new Date().toLocaleDateString("sv-SE")))||{};
-  $("#gs-kpi").innerHTML=[["Đang sinh chữ",d.dang?d.dang+" việc · "+(d.toc||0)+" tok/s":"rảnh"],["Lượt gọi",gsN(d.luot)],["Token ra",gsN(d.ra)],["Token vào",gsN(d.vao)],
+  $("#gs-kpi").innerHTML=[["Đang sinh chữ",d.dang?d.dang+" việc · "+(d.toc||0)+" tok/s":(goi.train||{}).dang?"không (GPU đang train)":"rảnh"],["Lượt gọi",gsN(d.luot)],["Token ra",gsN(d.ra)],["Token vào",gsN(d.vao)],
     ["Thời gian GPU",gsGiay(hn.giay)],["Lỗi",gsN(hn.loi||0),hn.loi?"xau":""]].map(([a,b,c])=>`<div class="${c||""}"><b>${b}</b><span>${a}</span></div>`).join("");
-  renderPhanCung((goi.may||{}).phan_cung);
+  renderPhanCung((goi.may||{}).phan_cung);renderTrain(goi.train,d);
   gsBang("#gs-model",th.theo_model,"Model");gsBang("#gs-agent",th.theo_agent,"Agent");gsBang("#gs-ngay",th.theo_ngay,"Ngày");gsBang("#gs-viec",th.theo_viec,"Việc");
   $("#gs-goi").innerHTML=`<tr><th>Lúc</th><th>Model</th><th>Agent</th><th>Việc</th><th class="r">Vào</th><th class="r">Ra</th><th class="r">Giây</th><th>Kết quả</th></tr>`+
     ((goi.gan_day||[]).map(r=>{const loi=r.ma!==200||r.loi;return`<tr class="${loi?"gs-loi":""}"><td class="num">${esc((r.bat_dau||"").slice(5,16))}</td><td>${esc(r.model)}</td><td>${esc(r.agent||"–")}</td><td>${esc(r.viec||"")}</td><td class="r num">${gsN(r.vao)}</td><td class="r num">${gsN(r.ra)}</td><td class="r num">${r.giay}</td><td>${loi?esc((r.ma!==200?r.ma+" ":"")+(r.loi||"")):"ok"}</td></tr>`}).join("")||`<tr><td colspan="8" class="hint">Chưa có lượt gọi.</td></tr>`);
