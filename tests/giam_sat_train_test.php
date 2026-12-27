@@ -28,4 +28,5 @@ dung('trang đọc lại đủ tiến độ train', ($g['goi']['train'] ?? null)
 dung('khoá lạ vẫn bị bỏ', !isset($g['goi']['la']), array_keys($g['goi'] ?? []));
 $html = goi('index.php')[2];
 dung('giao diện có khung train', str_contains($html, 'id="gs-train-buoc"') && str_contains($html, 'function renderTrain') && str_contains($html, 'renderTrain(goi.train,d)'));
+dung('giao diện có cột Suy nghĩ', substr_count($html, '\${gsN(r.nghi)}') === 2 && str_contains($html, 'Trong đó suy nghĩ'));
 echo $hong ? "\n$hong lỗi\n" : "\nTất cả đạt\n"; exit($hong ? 1 : 0);

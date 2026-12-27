@@ -294,6 +294,7 @@ return [
         ],
         'buoc' => [
             'Tab Giám sát: bảng theo model / agent / ngày / việc trong 7 ngày và 30 lượt gần nhất; quá 5 phút không có gói mới thì báo mất kết nối máy nhà.',
+            'Cột "Suy nghĩ": phần token ra mà mô hình dùng để suy nghĩ trước khi trả lời. Số này đã nằm trong "Token ra", không cộng thêm. Dấu – là lượt gọi trước 17:13 ngày 27/12/2026, khi trạm chưa tách. Ollama chỉ báo tổng token ra, nên trạm chia theo tỉ lệ số mẩu suy nghĩ; mô hình viết suy nghĩ lẫn trong câu trả lời (thẻ think) thì không tách được, cột ghi 0.',
             'Khung "Huấn luyện mô hình (train) trên GPU": khi GPU bận train thì ô Lượt gọi, Token ra đứng yên (train không qua Ollama); xem khung này để biết lượt train nào đang chạy, bước mấy, loss, giây mỗi bước, còn bao lâu, token đã học, và bảng các lượt train gần đây.',
             'Cột agent tự lấy tên script đang gọi Ollama (vd tho-gpu, ban-lam-viec, chay_gepa); script muốn ghi rõ hơn thì gửi header X-Agent và X-Viec.',
             'Langfuse: mỗi lượt gọi là một trace; phiên (session) = mã việc Hộp việc, nên lọc theo việc để xem toàn bộ hỏi/đáp của việc đó.',
