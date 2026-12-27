@@ -294,6 +294,7 @@ return [
         ],
         'buoc' => [
             'Tab Giám sát: bảng theo model / agent / ngày / việc trong 7 ngày và 30 lượt gần nhất; quá 5 phút không có gói mới thì báo mất kết nối máy nhà.',
+            'Bảng "Chương trình đang tính toán trên GPU" (trong khung train): trạm đếm hỏi nvidia-smi mỗi phút xem chương trình nào đang tính trên từng card. Ô "Đang sinh chữ" ghi "không (GPU bận: tên script)" khi có script riêng. Trên máy nhà, khung Ba Sáu của bộ đếm ghi "GPU bận (không qua Ollama): …" thay cho "Nghỉ".',
             'Cột "Suy nghĩ": phần token ra mà mô hình dùng để suy nghĩ trước khi trả lời. Số này đã nằm trong "Token ra", không cộng thêm. Dấu – là lượt gọi trước 17:13 ngày 27/12/2026, khi trạm chưa tách. Ollama chỉ báo tổng token ra, nên trạm chia theo tỉ lệ số mẩu suy nghĩ; mô hình viết suy nghĩ lẫn trong câu trả lời (thẻ think) thì không tách được, cột ghi 0.',
             'Khung "Huấn luyện mô hình (train) trên GPU": khi GPU bận train thì ô Lượt gọi, Token ra đứng yên (train không qua Ollama); xem khung này để biết lượt train nào đang chạy, bước mấy, loss, giây mỗi bước, còn bao lâu, token đã học, và bảng các lượt train gần đây.',
             'Cột agent tự lấy tên script đang gọi Ollama (vd tho-gpu, ban-lam-viec, chay_gepa); script muốn ghi rõ hơn thì gửi header X-Agent và X-Viec.',
@@ -303,7 +304,7 @@ return [
         'loi' => [
             ['Tab Giám sát báo mất kết nối', 'Trạm đếm Ollama trên máy nhà không chạy: chạy lại lối tắt "Tram dem Ollama" trong shell:startup hoặc khởi động lại máy.'],
             ['Khung Nhiệt độ báo "Không đọc được LibreHardwareMonitor"', 'LibreHardwareMonitor chưa chạy hoặc tắt máy chủ web: mở LibreHardwareMonitor (tác vụ "LibreHardwareMonitor (bo dem token)" tự chạy khi đăng nhập), bật Options → Remote Web Server cổng 8085.'],
-            ['GPU chạy 100% mà Lượt gọi, Token ra không tăng', 'GPU đang train (không qua Ollama) nên không có token để đếm: xem khung "Huấn luyện mô hình (train) trên GPU" ngay bên dưới. Nếu khung đó cũng báo không có lượt nào đang chạy thì có chương trình khác đang dùng GPU.'],
+            ['GPU chạy mà Lượt gọi, Token ra không tăng', 'Có chương trình dùng GPU không qua Ollama nên không có token để đếm. Xem khung "Huấn luyện mô hình (train) trên GPU": nếu là lượt train của công cụ điều khiển thì có bước, loss; nếu là script riêng (vd thí nghiệm D:\\2026-Train-GPU\\experiments\\TN-xx) thì bảng "Chương trình đang tính toán trên GPU" ghi tên script, card, giờ bắt đầu. Bảng trống mà GPU vẫn nhấp nháy 0–3% là do card 0 vẽ cửa sổ Windows.'],
             ['Khung train báo "Trạm đếm chưa gửi tiến độ train"', 'Trạm đếm đang chạy bản cũ hoặc thiếu tệp C:\\Users\\Quoc_\\.tieu-hao\\theo_doi_train.py: chạy lại lối tắt "Tram dem Ollama" trong shell:startup.'],
             ['Khung train báo "mất tin"', 'Lượt train ghi là đang chạy nhưng quá 10 phút không cập nhật: mở D:\\2026-12-Mohinh24 GPU\\dieu-khien-train\\DIEU-KHIEN.bat, chọn việc đó, bấm Kiểm tra.'],
             ['Langfuse không mở được trang 3100', 'Docker Desktop chưa chạy hoặc Langfuse đã tắt: mở Docker Desktop rồi bấm BAT-LANGFUSE.bat.'],

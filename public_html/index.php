@@ -399,6 +399,9 @@ tr.gs-loi td{background:rgba(180,35,24,.07)}
         <div class="gs-moi" id="gs-train-tom">Đang tải…</div>
         <div class="gs-kpi" id="gs-train-kpi"></div>
         <div class="tablewrap"><table id="gs-train-buoc"></table></div>
+        <h3 style="margin:14px 0 6px">Chương trình đang tính toán trên GPU</h3>
+        <div class="tablewrap"><table id="gs-train-gpu"></table></div>
+        <p class="hint">Mọi chương trình đang dùng GPU để tính (không kể chương trình chỉ vẽ cửa sổ như Explorer, Claude, Antigravity). Dòng "script riêng" là việc không qua Ollama và không qua công cụ điều khiển train, nên không có token lẫn số bước: chỉ biết nó đang chạy, ở card nào, từ lúc nào.</p>
         <h3 style="margin:14px 0 6px">Các lượt train gần đây</h3>
         <div class="tablewrap"><table id="gs-train-luot"></table></div>
         <p class="hint">Khi train, GPU nạp mô hình thẳng bằng Python, không qua Ollama, nên các ô "Lượt gọi", "Token ra" ở trên đứng yên dù GPU chạy hết công suất. Khung này lấy số từ sổ bước của công cụ điều khiển train. Một bước = một lần cập nhật trọng số sau khi học xong một lô mẫu. "Token đã học" là token đầu vào mô hình đã đọc, chỉ có ở lượt chạy từ 27/12/2026; lượt cũ chỉ có một dòng cho mỗi 5 bước.</p>
@@ -935,13 +938,27 @@ function renderPhanCung(pc){
 }
 const TR_NHAN={dang_chay:"đang chạy",dang_khoi_dong:"đang khởi động",tam_dung:"tạm dừng",xong:"xong",loi:"lỗi",mat_tin:"mất tin (quá 10 phút không cập nhật)",chua:"chưa chạy"};
 const trSo=(v,n)=>v==null?"–":Number(v).toLocaleString("vi-VN",{maximumFractionDigits:n,minimumFractionDigits:0});
+const GPU_LOAI={khac:"script riêng (không đếm được token)",train:"train qua công cụ điều khiển",ollama:"Ollama (token đã đếm ở trên)"};
+function gpuBan(tr){return (((tr||{}).gpu||{}).tien_trinh||[]).filter(t=>t.loai==="khac");}
+function renderGpuViec(g){
+  const tb=$("#gs-train-gpu");
+  if(!g){tb.innerHTML=`<tr><td class="hint">Trạm đếm trên máy nhà chưa gửi danh sách chương trình dùng GPU (bản trạm cũ).</td></tr>`;return;}
+  if(g.loi){tb.innerHTML=`<tr><td class="hint">⚠ Không đọc được: ${esc(g.loi)}</td></tr>`;return;}
+  const card=Object.fromEntries((g.card||[]).map(c=>[c.i,c]));
+  tb.innerHTML=`<tr><th>Chương trình</th><th>Loại</th><th>Card</th><th class="r">Tải card</th><th class="r">VRAM card</th><th class="r">Công suất</th><th>Bắt đầu</th><th class="r">Đã chạy</th></tr>`+
+    ((g.tien_trinh||[]).map(t=>{const cs=(t.card||[]).map(i=>card[i]).filter(Boolean);
+      return `<tr><td>${esc(t.ten)}</td><td>${esc(GPU_LOAI[t.loai]||t.loai||"")}</td><td class="num">${esc((t.card||[]).join(", "))}</td><td class="r num">${cs.map(c=>trSo(c.tai,0)+"%").join(" · ")||"–"}</td><td class="r num">${cs.map(c=>trSo(c.vram_gb,1)+" GB").join(" · ")||"–"}</td><td class="r num">${cs.map(c=>trSo(c.w,0)+" W").join(" · ")||"–"}</td><td class="num">${esc((t.bat_dau||"").slice(5,16)||"–")}</td><td class="r num">${t.phut==null?"–":gsGiay(t.phut*60)}</td></tr>`;}).join("")
+      ||`<tr><td colspan="8" class="hint">Không có chương trình nào đang tính toán trên GPU (lúc ${esc((g.luc||"").slice(11,16))}).</td></tr>`);
+}
 function renderTrain(tr,dem){
   const tom=$("#gs-train-tom"),kpi=$("#gs-train-kpi"),tb=$("#gs-train-buoc"),tl=$("#gs-train-luot");
+  renderGpuViec(tr&&!tr.loi?tr.gpu:null);
   if(!tr){tom.textContent="Trạm đếm trên máy nhà chưa gửi tiến độ train (bản trạm cũ).";kpi.innerHTML=tb.innerHTML=tl.innerHTML="";return;}
   if(tr.loi){tom.textContent="⚠ Không đọc được tiến độ train: "+tr.loi;tom.classList.add("off");kpi.innerHTML=tb.innerHTML=tl.innerHTML="";return;}
   const d=tr.dang, luot=tr.luot||[], xem=luot.find(l=>l.ten===tr.xem)||d||{}, ct=tr.chi_tiet||{}, buoc=(ct.buoc||[]).slice().reverse();
   tom.classList.toggle("off",xem.tinh_trang==="loi"||xem.tinh_trang==="mat_tin");
   tom.textContent=d?"GPU đang train: "+d.ten+(d.mo_ta?" — "+d.mo_ta:"")+(dem&&dem.dang?" · ⚠ Ollama cũng đang sinh chữ, hai bên tranh VRAM":"")
+    :gpuBan(tr).length?"GPU đang bận bởi script riêng, không qua Ollama và không qua công cụ train: "+gpuBan(tr).map(t=>t.ten+" (card "+(t.card||[]).join(", ")+")").join(", ")+". Xem bảng \"Chương trình đang tính toán trên GPU\" bên dưới."
     :luot.length?"Không có lượt train nào đang chạy. Lượt gần nhất: "+xem.ten+" ("+(TR_NHAN[xem.tinh_trang]||xem.tinh_trang)+", cập nhật "+(xem.cap_nhat||"").slice(5,16)+")":"Chưa có lượt train nào.";
   const pt=xem.tong_buoc?Math.round(100*xem.buoc/xem.tong_buoc):null;
   kpi.innerHTML=!xem.ten?"":[["Tình trạng",TR_NHAN[xem.tinh_trang]||xem.tinh_trang||"–",xem.tinh_trang==="loi"||xem.tinh_trang==="mat_tin"?"xau":""],
@@ -960,7 +977,7 @@ function renderGiamSat(){
   if(!g.goi){moi.textContent="Chưa nhận gói giám sát nào từ máy nhà.";moi.classList.add("off");}
   else{moi.textContent=(g.matKetNoi?"⚠ Mất kết nối máy nhà — ":"")+"Gói mới nhất: "+fmtWhen(g.luc)+" ("+gsGiay(g.tuoi)+" trước)";moi.classList.toggle("off",!!g.matKetNoi);}
   const hn=(th.theo_ngay||[]).find(r=>r.khoa===(d.ngay||new Date().toLocaleDateString("sv-SE")))||{};
-  $("#gs-kpi").innerHTML=[["Đang sinh chữ",d.dang?d.dang+" việc · "+(d.toc||0)+" tok/s":(goi.train||{}).dang?"không (GPU đang train)":"rảnh"],["Lượt gọi",gsN(d.luot)],["Token ra",gsN(d.ra)],["Trong đó suy nghĩ",gsN(hn.nghi)],["Token vào",gsN(d.vao)],
+  $("#gs-kpi").innerHTML=[["Đang sinh chữ",d.dang?d.dang+" việc · "+(d.toc||0)+" tok/s":(goi.train||{}).dang?"không (GPU đang train)":gpuBan(goi.train).length?"không (GPU bận: "+gpuBan(goi.train)[0].ten+")":"rảnh"],["Lượt gọi",gsN(d.luot)],["Token ra",gsN(d.ra)],["Trong đó suy nghĩ",gsN(hn.nghi)],["Token vào",gsN(d.vao)],
     ["Thời gian GPU",gsGiay(hn.giay)],["Lỗi",gsN(hn.loi||0),hn.loi?"xau":""]].map(([a,b,c])=>`<div class="${c||""}"><b>${b}</b><span>${a}</span></div>`).join("");
   renderPhanCung((goi.may||{}).phan_cung);renderTrain(goi.train,d);
   gsBang("#gs-model",th.theo_model,"Model");gsBang("#gs-agent",th.theo_agent,"Agent");gsBang("#gs-ngay",th.theo_ngay,"Ngày");gsBang("#gs-viec",th.theo_viec,"Việc");

@@ -18,7 +18,8 @@ function dung(string $ten, bool $ok, mixed $thay = null): void { global $hong; e
 $tr = ['luc' => '2026-12-27 10:15:52', 'xem' => 'cv7991-train-14b-v7',
     'dang' => ['ten' => 'cv7991-train-14b-v7', 'tinh_trang' => 'dang_chay', 'buoc' => 47, 'tong_buoc' => 81, 'loss' => 0.223, 'giay_buoc' => 24.0, 'con_phut' => 14],
     'chi_tiet' => ['nguon' => 'so-buoc', 'buoc' => [['luc' => '2026-12-27 10:15:51', 'buoc' => 47, 'tong' => 81, 'giay' => 24.1, 'mau' => 8, 'token' => 5120, 'loss' => 0.223]], 'su_kien' => []],
-    'luot' => [['ten' => 'cv7991-train-14b-v7', 'tinh_trang' => 'dang_chay', 'buoc' => 47, 'tong_buoc' => 81]], 'su_kien' => []];
+    'luot' => [['ten' => 'cv7991-train-14b-v7', 'tinh_trang' => 'dang_chay', 'buoc' => 47, 'tong_buoc' => 81]], 'su_kien' => [],
+    'gpu' => ['luc' => '2026-12-27 19:38:00', 'card' => [['i' => 1, 'tai' => 26.0, 'vram_gb' => 8.8, 'vram_tong_gb' => 12.0, 'w' => 81]], 'tien_trinh' => [['pid' => 10060, 'card' => [1], 'ten' => 'TN-11/run_tn11.py', 'loai' => 'khac', 'bat_dau' => '2026-12-27 19:37:04', 'phut' => 1.0]]]];
 $gui = fn(array $goi) => goi('mcp.php?token=mathu', ['jsonrpc'=>'2.0','id'=>1,'method'=>'tools/call','params'=>['name'=>'giam_sat_gui','arguments'=>['actor'=>'tram-dem','goi'=>$goi]]], false)[1];
 $r = $gui(['dem' => ['luot' => 1], 'train' => $tr, 'la' => ['x' => 1]]);
 dung('trạm gửi gói có tiến độ train', empty($r['result']['isError']) && !isset($r['error']), $r);
@@ -29,4 +30,5 @@ dung('khoá lạ vẫn bị bỏ', !isset($g['goi']['la']), array_keys($g['goi']
 $html = goi('index.php')[2];
 dung('giao diện có khung train', str_contains($html, 'id="gs-train-buoc"') && str_contains($html, 'function renderTrain') && str_contains($html, 'renderTrain(goi.train,d)'));
 dung('giao diện có cột Suy nghĩ', substr_count($html, '${gsN(r.nghi)}') === 2 && str_contains($html, 'Trong đó suy nghĩ'));
+dung('giao diện có bảng chương trình dùng GPU', str_contains($html, 'id="gs-train-gpu"') && str_contains($html, 'function renderGpuViec') && str_contains($html, 'function gpuBan'));
 echo $hong ? "\n$hong lỗi\n" : "\nTất cả đạt\n"; exit($hong ? 1 : 0);
