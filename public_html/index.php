@@ -909,8 +909,8 @@ function renderBan(){dpVe();if(!banDaMo){banDaMo=true;$("#dp-giao").onclick=dpGi
 let giamSat=null;
 const gsN=v=>v==null?"–":fmt(v), gsGiay=s=>{s=+s||0;return s>=3600?(s/3600).toFixed(1)+" giờ":s>=60?Math.round(s/60)+" phút":s.toFixed(1)+" giây"};
 function gsBang(id,rows,ten){
-  $(id).innerHTML=`<tr><th>${ten}</th><th class="r">Lượt</th><th class="r">Token vào</th><th class="r">Token ra</th><th class="r">Thời gian</th><th class="r">Token/giây</th><th class="r">Lỗi</th></tr>`+
-    ((rows||[]).map(r=>`<tr class="${r.loi?"gs-loi":""}"><td>${esc(r.khoa||"(trống)")}</td><td class="r num">${gsN(r.luot)}</td><td class="r num">${gsN(r.vao)}</td><td class="r num">${gsN(r.ra)}</td><td class="r num">${gsGiay(r.giay)}</td><td class="r num">${r.toc==null?"–":r.toc}</td><td class="r num">${gsN(r.loi)}</td></tr>`).join("")||`<tr><td colspan="7" class="hint">Chưa có dữ liệu.</td></tr>`);
+  $(id).innerHTML=`<tr><th>${ten}</th><th class="r">Lượt</th><th class="r">Token vào</th><th class="r">Token ra</th><th class="r" title="Phần token ra là suy nghĩ; đã nằm trong cột Token ra. Dấu – là lượt cũ, chưa tách.">Suy nghĩ</th><th class="r">Thời gian</th><th class="r">Token/giây</th><th class="r">Lỗi</th></tr>`+
+    ((rows||[]).map(r=>`<tr class="${r.loi?"gs-loi":""}"><td>${esc(r.khoa||"(trống)")}</td><td class="r num">${gsN(r.luot)}</td><td class="r num">${gsN(r.vao)}</td><td class="r num">${gsN(r.ra)}</td><td class="r num">${gsN(r.nghi)}</td><td class="r num">${gsGiay(r.giay)}</td><td class="r num">${r.toc==null?"–":r.toc}</td><td class="r num">${gsN(r.loi)}</td></tr>`).join("")||`<tr><td colspan="8" class="hint">Chưa có dữ liệu.</td></tr>`);
 }
 const PC_TEN={nhiet:{"CPU Package":"Cả chip CPU","Core Max":"Nhân nóng nhất","Core Average":"Trung bình các nhân","GPU Core":"Lõi GPU","GPU Hot Spot":"Điểm nóng GPU","GPU Memory Junction":"Bộ nhớ VRAM","Composite Temperature":"Nhiệt độ ổ","Temperature":"Nhiệt độ ổ","CPU Core":"CPU (cảm biến main)"},
   tai:{"CPU Total":"Tải CPU","GPU Core":"Tải lõi GPU","GPU Memory Controller":"Tải bộ điều khiển VRAM","GPU Memory":"VRAM đã dùng","Memory":"RAM đã dùng","Used Space":"Dung lượng đã dùng"},
@@ -960,12 +960,12 @@ function renderGiamSat(){
   if(!g.goi){moi.textContent="Chưa nhận gói giám sát nào từ máy nhà.";moi.classList.add("off");}
   else{moi.textContent=(g.matKetNoi?"⚠ Mất kết nối máy nhà — ":"")+"Gói mới nhất: "+fmtWhen(g.luc)+" ("+gsGiay(g.tuoi)+" trước)";moi.classList.toggle("off",!!g.matKetNoi);}
   const hn=(th.theo_ngay||[]).find(r=>r.khoa===(d.ngay||new Date().toLocaleDateString("sv-SE")))||{};
-  $("#gs-kpi").innerHTML=[["Đang sinh chữ",d.dang?d.dang+" việc · "+(d.toc||0)+" tok/s":(goi.train||{}).dang?"không (GPU đang train)":"rảnh"],["Lượt gọi",gsN(d.luot)],["Token ra",gsN(d.ra)],["Token vào",gsN(d.vao)],
+  $("#gs-kpi").innerHTML=[["Đang sinh chữ",d.dang?d.dang+" việc · "+(d.toc||0)+" tok/s":(goi.train||{}).dang?"không (GPU đang train)":"rảnh"],["Lượt gọi",gsN(d.luot)],["Token ra",gsN(d.ra)],["Trong đó suy nghĩ",gsN(hn.nghi)],["Token vào",gsN(d.vao)],
     ["Thời gian GPU",gsGiay(hn.giay)],["Lỗi",gsN(hn.loi||0),hn.loi?"xau":""]].map(([a,b,c])=>`<div class="${c||""}"><b>${b}</b><span>${a}</span></div>`).join("");
   renderPhanCung((goi.may||{}).phan_cung);renderTrain(goi.train,d);
   gsBang("#gs-model",th.theo_model,"Model");gsBang("#gs-agent",th.theo_agent,"Agent");gsBang("#gs-ngay",th.theo_ngay,"Ngày");gsBang("#gs-viec",th.theo_viec,"Việc");
-  $("#gs-goi").innerHTML=`<tr><th>Lúc</th><th>Model</th><th>Agent</th><th>Việc</th><th class="r">Vào</th><th class="r">Ra</th><th class="r">Giây</th><th>Kết quả</th></tr>`+
-    ((goi.gan_day||[]).map(r=>{const loi=r.ma!==200||r.loi;return`<tr class="${loi?"gs-loi":""}"><td class="num">${esc((r.bat_dau||"").slice(5,16))}</td><td>${esc(r.model)}</td><td>${esc(r.agent||"–")}</td><td>${esc(r.viec||"")}</td><td class="r num">${gsN(r.vao)}</td><td class="r num">${gsN(r.ra)}</td><td class="r num">${r.giay}</td><td>${loi?esc((r.ma!==200?r.ma+" ":"")+(r.loi||"")):"ok"}</td></tr>`}).join("")||`<tr><td colspan="8" class="hint">Chưa có lượt gọi.</td></tr>`);
+  $("#gs-goi").innerHTML=`<tr><th>Lúc</th><th>Model</th><th>Agent</th><th>Việc</th><th class="r">Vào</th><th class="r">Ra</th><th class="r" title="Phần token ra là suy nghĩ; đã nằm trong cột Token ra. Dấu – là lượt cũ, chưa tách.">Suy nghĩ</th><th class="r">Giây</th><th>Kết quả</th></tr>`+
+    ((goi.gan_day||[]).map(r=>{const loi=r.ma!==200||r.loi;return`<tr class="${loi?"gs-loi":""}"><td class="num">${esc((r.bat_dau||"").slice(5,16))}</td><td>${esc(r.model)}</td><td>${esc(r.agent||"–")}</td><td>${esc(r.viec||"")}</td><td class="r num">${gsN(r.vao)}</td><td class="r num">${gsN(r.ra)}</td><td class="r num">${gsN(r.nghi)}</td><td class="r num">${r.giay}</td><td>${loi?esc((r.ma!==200?r.ma+" ":"")+(r.loi||"")):"ok"}</td></tr>`}).join("")||`<tr><td colspan="9" class="hint">Chưa có lượt gọi.</td></tr>`);
 }
 async function loadGiamSat(){try{giamSat=await api("giam_sat");}catch(e){giamSat={err:e.message}}renderGiamSat();}
 
