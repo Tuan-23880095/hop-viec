@@ -279,6 +279,35 @@ return [
         'cap_nhat' => '2026-12-17',
     ],
     [
+        'id' => 'man-hinh-dem-dien-thoai',
+        'ten' => 'Màn hình đếm token trên điện thoại (trực tiếp, qua Meshnet)',
+        'nhom' => 'may-nha',
+        'dung_de' => 'Xem số token chạy trực tiếp trên điện thoại mà không phải mở điều khiển từ xa: Ba Sáu, Claude, Antigravity, trạng thái GPU (đang sinh chữ, đang train, GPU bận), hai card, lượt gọi vừa xong. Trang lấy số thẳng từ máy nhà mỗi 0,7 giây nên nhanh hơn tab Giám sát (tab đó chỉ nhận gói mỗi phút).',
+        'mo' => [
+            ['Trên điện thoại đã bật NordVPN Meshnet', 'http://100.66.49.244:11434/man-hinh'],
+            ['Thử ngay trên máy nhà', 'http://127.0.0.1:11434/man-hinh'],
+        ],
+        'bam' => [
+            ['C:\\Users\\Quoc_\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Tram dem Ollama.lnk', 'Chạy lại trạm đếm nếu trang không mở được. Không hiện cửa sổ nào.'],
+            ['C:\\Users\\Quoc_\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Bo dem token.lnk', 'Chạy lại bộ đếm trên màn hình nếu ô Claude và Antigravity ghi "bộ đếm tắt".'],
+        ],
+        'buoc' => [
+            'Trên điện thoại: mở NordVPN, bật Meshnet (cùng tài khoản với máy nhà).',
+            'Mở Chrome, vào http://100.66.49.244:11434/man-hinh.',
+            'Bấm ⋮ → "Thêm vào màn hình chính" để có biểu tượng mở như một ứng dụng.',
+            'Chấm ở góc phải: xanh "trực tiếp" là đang nhận số; vàng hoặc đỏ "mất tín hiệu" là điện thoại không nối được máy nhà.',
+            'Trang chỉ đọc số, không điều khiển được gì trên máy nhà.',
+        ],
+        'loi' => [
+            ['Trang không mở được', 'Meshnet trên điện thoại chưa bật, hoặc máy nhà tắt/ngủ, hoặc trạm đếm chưa chạy (chạy lại lối tắt "Tram dem Ollama").'],
+            ['Ô Claude, Antigravity ghi "bộ đếm tắt"', 'Cửa sổ "Bộ đếm token" trên máy nhà chưa chạy: hai số này do nó tính. Chạy lại lối tắt "Bo dem token".'],
+            ['Số Ba Sáu khác số "Token ra" ở tab Giám sát', 'Trang này lấy số của bộ đếm trên màn hình (đọc cả nhật ký Ollama). Tab Giám sát chỉ thấy lượt gọi đi qua cổng 11434; script gọi thẳng cổng 11435 không vào sổ gọi.'],
+            ['Màn hình điện thoại tự tắt', 'Trang không giữ được màn hình sáng. Tăng thời gian tắt màn hình trong cài đặt điện thoại khi cần theo dõi lâu.'],
+        ],
+        'nguon' => 'Project chat-claude-anti: claude/so-tay-dieu-hanh.md (việc 19); mã: C:\\Users\\Quoc_\\.tieu-hao\\man-hinh-dien-thoai.html, tram_dem_ollama.pyw (đường /man-hinh)',
+        'cap_nhat' => '2026-12-28',
+    ],
+    [
         'id' => 'so-buoc-train',
         'ten' => 'Sổ bước cho script train tự viết (thí nghiệm TN-xx)',
         'nhom' => 'may-nha',
