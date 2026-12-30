@@ -145,6 +145,28 @@ return [
         'cap_nhat' => '2026-12-16',
     ],
     [
+        'id' => 'ollama-dang-lam-gi',
+        'ten' => 'Cửa sổ "Ollama đang làm gì?" và nút Sao chép',
+        'nhom' => 'may-nha',
+        'dung_de' => 'Xem ai đang gọi Ollama, 2 GPU, tiến độ, sản phẩm vừa làm xong; chép toàn bộ ra chữ để dán vào chat, khỏi chụp ảnh.',
+        'mo' => [],
+        'bam' => [
+            ['Lối tắt "Ollama đang làm gì" trên màn hình Desktop', 'Mở cửa sổ. Đóng cửa sổ không làm Ollama dừng.'],
+            [$G . '\\SAO-CHEP-OLLAMA.bat', 'Chép ngay, không cần mở cửa sổ. Hiện "DA CHEP XONG" rồi tự đóng sau vài giây.'],
+        ],
+        'buoc' => [
+            'Trong cửa sổ, bấm nút "Sao chép" ở góc trên bên phải (hoặc Ctrl+C). Nút đổi thành "✓ Đã chép".',
+            'Sang khung chat, bấm Ctrl+V để dán.',
+        ],
+        'loi' => [
+            ['Không thấy nút Sao chép', 'Cửa sổ đang mở là bản cũ: đóng rồi mở lại bằng lối tắt trên Desktop.'],
+            ['Bản chép từ file .bat thiếu việc đang chạy', 'File .bat chỉ thấy đủ việc khi cửa sổ đang mở: mở cửa sổ, chờ vài giây rồi bấm lại.'],
+            ['Báo "KHÔNG RÕ", trạm đếm không trả lời', 'Trạm đếm đang tắt hoặc cổng 11434 bị chương trình khác chiếm: xem mục Ollama và trạm đếm token.'],
+        ],
+        'nguon' => 'C:\\Users\\Quoc_\\.tieu-hao\\xem_ollama.pyw',
+        'cap_nhat' => '2026-12-30',
+    ],
+    [
         'id' => 'tim-kiem-nghien-cuu',
         'ten' => 'Tìm web và nghiên cứu cục bộ (SearXNG, Local Deep Research)',
         'nhom' => 'may-nha',
