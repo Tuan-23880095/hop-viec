@@ -87,6 +87,8 @@ bằng tool MCP `giam_sat_gui`. Tab **Giám sát** hiện: hôm nay (lượt, to
 và 30 lượt gọi gần nhất. Quá 5 phút không có gói mới → báo mất kết nối máy nhà.
 
 - Ghi rõ ai gọi, việc nào: script gửi kèm header `X-Agent: tho-gpu` và `X-Viec: <id việc>` khi gọi Ollama.
+- Lượt train có `nguon`: `công cụ train` (dieu-khien-train) hoặc `script riêng` (script tự viết gọi `so_buoc.tu_dong(...)`, sổ ở `D:\2026-Train-GPU\so-buoc`); `tong_buoc` có thể trống.
+- `train.gpu`: chương trình đang tính toán trên GPU (`theo_doi_gpu.py` trên máy nhà hỏi `nvidia-smi pmon`): tên script gọn, card, loại (`khac` = script riêng không đếm được token, `train`, `ollama`), giờ bắt đầu.
 - Mỗi dòng tổng hợp và mỗi lượt gọi có thêm `nghi`: phần token ra là suy nghĩ (đã nằm trong `ra`; `null` = lượt cũ chưa tách). Tab hiện ở cột "Suy nghĩ".
 - Khoá `train` của gói: tiến độ huấn luyện trên GPU (lượt đang chạy, từng bước, các lượt gần đây) do `theo_doi_train.py` trên máy nhà đọc từ công cụ điều khiển train; hiện ở khung "Huấn luyện mô hình (train) trên GPU". Train không qua Ollama nên không có trong số token.
 - Agent đọc để thanh tra: tool MCP `giam_sat` hoặc `GET api.php?action=giam_sat`.

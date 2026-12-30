@@ -301,6 +301,64 @@ return [
         'cap_nhat' => '2026-12-17',
     ],
     [
+        'id' => 'man-hinh-dem-dien-thoai',
+        'ten' => 'Màn hình đếm token trên điện thoại (trực tiếp, qua Meshnet)',
+        'nhom' => 'may-nha',
+        'dung_de' => 'Xem số token chạy trực tiếp trên điện thoại mà không phải mở điều khiển từ xa: Ba Sáu, Claude, Antigravity, trạng thái GPU (đang sinh chữ, đang train, GPU bận), hai card, lượt gọi vừa xong. Trang lấy số thẳng từ máy nhà mỗi 0,7 giây nên nhanh hơn tab Giám sát (tab đó chỉ nhận gói mỗi phút).',
+        'mo' => [
+            ['Trên điện thoại đã bật NordVPN Meshnet', 'http://100.66.49.244:11434/man-hinh'],
+            ['Thử ngay trên máy nhà', 'http://127.0.0.1:11434/man-hinh'],
+        ],
+        'bam' => [
+            ['C:\\Users\\Quoc_\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Tram dem Ollama.lnk', 'Chạy lại trạm đếm nếu trang không mở được. Không hiện cửa sổ nào.'],
+            ['C:\\Users\\Quoc_\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Bo dem token.lnk', 'Chạy lại bộ đếm trên màn hình nếu ô Claude và Antigravity ghi "bộ đếm tắt".'],
+        ],
+        'buoc' => [
+            'Trên điện thoại: mở NordVPN, bật Meshnet (cùng tài khoản với máy nhà).',
+            'Mở Chrome, vào http://100.66.49.244:11434/man-hinh.',
+            'Bấm ⋮ → "Thêm vào màn hình chính" để có biểu tượng mở như một ứng dụng.',
+            'Chấm ở góc phải: xanh "trực tiếp" là đang nhận số; vàng hoặc đỏ "mất tín hiệu" là điện thoại không nối được máy nhà.',
+            'Trang chỉ đọc số, không điều khiển được gì trên máy nhà.',
+        ],
+        'loi' => [
+            ['Trang không mở được', 'Meshnet trên điện thoại chưa bật, hoặc máy nhà tắt/ngủ, hoặc trạm đếm chưa chạy (chạy lại lối tắt "Tram dem Ollama").'],
+            ['Ô Claude, Antigravity ghi "bộ đếm tắt"', 'Cửa sổ "Bộ đếm token" trên máy nhà chưa chạy: hai số này do nó tính. Chạy lại lối tắt "Bo dem token".'],
+            ['Số Ba Sáu khác số "Token ra" ở tab Giám sát', 'Trang này lấy số của bộ đếm trên màn hình (đọc cả nhật ký Ollama). Tab Giám sát chỉ thấy lượt gọi đi qua cổng 11434; script gọi thẳng cổng 11435 không vào sổ gọi.'],
+            ['Màn hình điện thoại tự tắt', 'Trang không giữ được màn hình sáng. Tăng thời gian tắt màn hình trong cài đặt điện thoại khi cần theo dõi lâu.'],
+        ],
+        'nguon' => 'Project chat-claude-anti: claude/so-tay-dieu-hanh.md (việc 19); mã: C:\\Users\\Quoc_\\.tieu-hao\\man-hinh-dien-thoai.html, tram_dem_ollama.pyw (đường /man-hinh)',
+        'cap_nhat' => '2026-12-28',
+    ],
+    [
+        'id' => 'so-buoc-train',
+        'ten' => 'Sổ bước cho script train tự viết (thí nghiệm TN-xx)',
+        'nhom' => 'may-nha',
+        'dung_de' => 'Script tự nạp mô hình rồi train (vd D:\\2026-Train-GPU\\experiments\\TN-xx\\run_tnxx.py) không qua Ollama, nên GPU chạy mà bộ đếm token im. Thêm một dòng vào script thì tab Giám sát và bộ đếm trên màn hình hiện đủ bước, loss, giây mỗi bước, token đã học.',
+        'mo' => [
+            ['Tab Giám sát, khung "Huấn luyện mô hình (train) trên GPU"', 'https://hopviec.diemdanhsv.com/'],
+            ['Số thô trên máy nhà', 'http://127.0.0.1:11499/train'],
+        ],
+        'bam' => [
+            ['D:\\2026-Train-GPU\\cong-cu\\so_buoc.py', 'Không bấm: đây là mã sổ bước, đã nối sẵn vào môi trường train nên script chỉ cần import.'],
+            ['D:\\2026-Train-GPU\\cong-cu\\thu_so_buoc.py', 'Lượt thử 6 bước trên card 1 (khoảng 30 giây, không lưu gì), chạy bằng D:\\2026-12-Mohinh24 GPU\\venvs\\train\\Scripts\\python.exe. Sau khi chạy sẽ có một lượt tên THU-so-buoc trong bảng lượt train.'],
+        ],
+        'buoc' => [
+            'Ở đầu script train, sau dòng đặt CUDA_VISIBLE_DEVICES và trước khi import transformers, thêm: import so_buoc; so_buoc.tu_dong("TN-21", mo_ta="tên thí nghiệm", tong_buoc=120). Không biết tổng số bước thì bỏ tong_buoc.',
+            'Chạy script như bình thường. Không cần gọi gì thêm: sổ tự ghi mỗi lần optimizer.step() và tự ghi "xong" hoặc "lỗi" khi script kết thúc.',
+            'Xem: khung Ba Sáu của bộ đếm ghi "Đang TRAIN: TN-21 · bước …"; tab Giám sát hiện lượt đó với cột Nguồn sổ là "script riêng".',
+            'Muốn ghi số đo cuối vào sổ: so_buoc.ket_qua(math_pct=..., forgetting=...).',
+            'Quy tắc này đã ghi ở cuối D:\\2026-Train-GPU\\experiments\\KE_HOACH_THI_NGHIEM.md để Antigravity thêm dòng đó vào thí nghiệm từ TN-21.',
+        ],
+        'loi' => [
+            ['Bảng "Chương trình đang tính toán trên GPU" ghi "script riêng chưa mở sổ bước"', 'Script đó chưa có dòng so_buoc.tu_dong(...): thêm vào rồi chạy lại ở lần sau. Lượt đang chạy thì không thêm được.'],
+            ['Script báo No module named so_buoc', 'Script không chạy bằng môi trường train. Chạy bằng D:\\2026-12-Mohinh24 GPU\\venvs\\train\\Scripts\\python.exe, hoặc kiểm tệp so_buoc_tuan.pth còn trong D:\\2026-12-Mohinh24 GPU\\venvs\\train\\Lib\\site-packages.'],
+            ['Cột Token học bằng 0', 'Mô hình không nạp bằng from_pretrained của transformers, hoặc dòng tu_dong đặt sau khi đã nạp mô hình: chuyển dòng đó lên đầu script.'],
+            ['Lượt ghi "mất tin"', 'Script bị tắt ngang (đóng cửa sổ, mất điện) nên không kịp ghi kết thúc. Sổ vẫn giữ các bước đã chạy.'],
+        ],
+        'nguon' => 'Project chat-claude-anti: claude/so-tay-dieu-hanh.md (việc 18); mã: D:\\2026-Train-GPU\\cong-cu\\so_buoc.py, C:\\Users\\Quoc_\\.tieu-hao\\theo_doi_train.py',
+        'cap_nhat' => '2026-12-27',
+    ],
+    [
         'id' => 'giam-sat-langfuse',
         'ten' => 'Giám sát mô hình cục bộ (tab Giám sát, sổ gọi, Langfuse)',
         'nhom' => 'may-nha',
@@ -316,6 +374,7 @@ return [
         ],
         'buoc' => [
             'Tab Giám sát: bảng theo model / agent / ngày / việc trong 7 ngày và 30 lượt gần nhất; quá 5 phút không có gói mới thì báo mất kết nối máy nhà.',
+            'Bảng "Chương trình đang tính toán trên GPU" (trong khung train): trạm đếm hỏi nvidia-smi mỗi phút xem chương trình nào đang tính trên từng card. Ô "Đang sinh chữ" ghi "không (GPU bận: tên script)" khi có script riêng. Trên máy nhà, khung Ba Sáu của bộ đếm ghi "GPU bận (không qua Ollama): …" thay cho "Nghỉ".',
             'Cột "Suy nghĩ": phần token ra mà mô hình dùng để suy nghĩ trước khi trả lời. Số này đã nằm trong "Token ra", không cộng thêm. Dấu – là lượt gọi trước 17:13 ngày 27/12/2026, khi trạm chưa tách. Ollama chỉ báo tổng token ra, nên trạm chia theo tỉ lệ số mẩu suy nghĩ; mô hình viết suy nghĩ lẫn trong câu trả lời (thẻ think) thì không tách được, cột ghi 0.',
             'Khung "Huấn luyện mô hình (train) trên GPU": khi GPU bận train thì ô Lượt gọi, Token ra đứng yên (train không qua Ollama); xem khung này để biết lượt train nào đang chạy, bước mấy, loss, giây mỗi bước, còn bao lâu, token đã học, và bảng các lượt train gần đây.',
             'Cột agent tự lấy tên script đang gọi Ollama (vd tho-gpu, ban-lam-viec, chay_gepa); script muốn ghi rõ hơn thì gửi header X-Agent và X-Viec.',
@@ -325,7 +384,7 @@ return [
         'loi' => [
             ['Tab Giám sát báo mất kết nối', 'Trạm đếm Ollama trên máy nhà không chạy: chạy lại lối tắt "Tram dem Ollama" trong shell:startup hoặc khởi động lại máy.'],
             ['Khung Nhiệt độ báo "Không đọc được LibreHardwareMonitor"', 'LibreHardwareMonitor chưa chạy hoặc tắt máy chủ web: mở LibreHardwareMonitor (tác vụ "LibreHardwareMonitor (bo dem token)" tự chạy khi đăng nhập), bật Options → Remote Web Server cổng 8085.'],
-            ['GPU chạy 100% mà Lượt gọi, Token ra không tăng', 'GPU đang train (không qua Ollama) nên không có token để đếm: xem khung "Huấn luyện mô hình (train) trên GPU" ngay bên dưới. Nếu khung đó cũng báo không có lượt nào đang chạy thì có chương trình khác đang dùng GPU.'],
+            ['GPU chạy mà Lượt gọi, Token ra không tăng', 'Có chương trình dùng GPU không qua Ollama nên không có token để đếm. Xem khung "Huấn luyện mô hình (train) trên GPU": nếu là lượt train của công cụ điều khiển thì có bước, loss; nếu là script riêng (vd thí nghiệm D:\\2026-Train-GPU\\experiments\\TN-xx) thì bảng "Chương trình đang tính toán trên GPU" ghi tên script, card, giờ bắt đầu. Bảng trống mà GPU vẫn nhấp nháy 0–3% là do card 0 vẽ cửa sổ Windows.'],
             ['Khung train báo "Trạm đếm chưa gửi tiến độ train"', 'Trạm đếm đang chạy bản cũ hoặc thiếu tệp C:\\Users\\Quoc_\\.tieu-hao\\theo_doi_train.py: chạy lại lối tắt "Tram dem Ollama" trong shell:startup.'],
             ['Khung train báo "mất tin"', 'Lượt train ghi là đang chạy nhưng quá 10 phút không cập nhật: mở D:\\2026-12-Mohinh24 GPU\\dieu-khien-train\\DIEU-KHIEN.bat, chọn việc đó, bấm Kiểm tra.'],
             ['Langfuse không mở được trang 3100', 'Docker Desktop chưa chạy hoặc Langfuse đã tắt: mở Docker Desktop rồi bấm BAT-LANGFUSE.bat.'],
